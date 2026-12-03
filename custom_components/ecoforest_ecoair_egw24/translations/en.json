@@ -145,11 +145,101 @@
           "screed_drying": "Screed drying",
           "defrost": "Defrosting"
         }
+      },
+      "energy_pumps_today": {
+        "name": "Circulation pump energy today"
+      },
+      "energy_pumps_month": {
+        "name": "Circulation pump energy this month"
+      },
+      "energy_heater_today": {
+        "name": "Backup heater energy today"
+      },
+      "energy_heater_month": {
+        "name": "Backup heater energy this month"
+      },
+      "spf_month": {
+        "name": "SPF this month"
+      },
+      "energy_heating_last_month": {
+        "name": "Heating energy last month"
+      },
+      "energy_electric_last_month": {
+        "name": "Electric energy last month"
+      },
+      "energy_pumps_last_month": {
+        "name": "Circulation pump energy last month"
+      },
+      "spf_last_month": {
+        "name": "SPF last month"
+      },
+      "energy_heating_12_months": {
+        "name": "Heating energy last 12 months"
+      },
+      "energy_electric_12_months": {
+        "name": "Electric energy last 12 months"
+      },
+      "spf_12_months": {
+        "name": "SPF last 12 months"
+      },
+      "heat_pump_state": {
+        "name": "Heat pump state",
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "emergency": "Emergency"
+        }
+      },
+      "program": {
+        "name": "Program",
+        "state": {
+          "winter": "Winter",
+          "summer": "Summer",
+          "auto": "Auto",
+          "combined": "Combined",
+          "remote": "Remote"
+        }
+      },
+      "heating_cutoff_temperature": {
+        "name": "Heating cutoff temperature"
+      },
+      "heating_curve_design_outdoor": {
+        "name": "Heating curve design outdoor temperature"
+      },
+      "heating_curve_design_supply": {
+        "name": "Heating curve design supply temperature"
+      },
+      "heating_curve_mild_outdoor": {
+        "name": "Heating curve mild outdoor temperature"
+      },
+      "heating_curve_mild_supply": {
+        "name": "Heating curve mild supply temperature"
+      },
+      "night_mode_start": {
+        "name": "Night mode start"
+      },
+      "night_mode_end": {
+        "name": "Night mode end"
+      },
+      "night_mode_compressor_max": {
+        "name": "Night mode compressor limit"
+      },
+      "night_mode_fan_max": {
+        "name": "Night mode fan limit"
       }
     },
     "binary_sensor": {
       "defrost": {
         "name": "Defrost"
+      },
+      "heating_demand": {
+        "name": "Heating demand"
+      },
+      "heating_enabled": {
+        "name": "Heating enabled"
+      },
+      "night_mode": {
+        "name": "Night mode"
       }
     }
   },

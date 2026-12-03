@@ -1,7 +1,7 @@
 # Ecoforest ecoAIR – Easynet EGW24 (read-only)
 
 Home Assistant integration for Ecoforest **ecoAIR** heat pumps behind an
-**Easynet gateway with EGW24 firmware**. Read-only: it creates sensors and one binary sensor (defrost) only;
+**Easynet gateway with EGW24 firmware**. Read-only: it creates sensors and binary sensors only;
 there is no switch, number or button, and the client refuses every operation
 that is not on a fixed read list.
 
@@ -54,7 +54,9 @@ At each poll, one request at a time:
 | 2151 | Installer → information | heating/buffer setpoints, buffer and DHW temperatures, DHW setpoint, recirculation |
 | 2153 | Installer → information | compressor hours, starts, starts per hour, inverter temperature, evaporator ΔT, frost level – optional |
 | 1079 | alarms | current alarm code (`N` = none) – optional |
-| 2137 / 2140 | energy | today / month-to-date energy – optional |
+| 2107 / 2108 / 2109 / 2110 | settings pages (every 10 min) | heating cutoff and heating curve, heating enabled, night mode (on, start/end, compressor/fan limit), heat pump state and program – optional |
+| 2141 / 2143 / 2154 | monthly history (hourly) | heating, electric and circulation-pump energy per month → last month, last 12 months, SPF – optional |
+| 2137 / 2140 | energy | today / month-to-date energy (heating, electric, circulation pumps, backup heater), SPF this month – optional |
 
 Field positions and scaling come from the gateway's own web UI script
 (`informacion_1_instalador.js`), which labels each index it reads. Power
@@ -67,6 +69,13 @@ With a Hidrokit HK-EH-S the heat pump circuit (glycol) and the heating circuit
 are separated by a plate heat exchanger. TIC/TRC/PCC and the pump regulation
 belong to the outdoor unit's primary circuit (the EasyNet web UI shows them on
 the outdoor unit). The heating-circuit supply temperature is not available.
+
+Energy units follow the unit flags the controller sends (Wh / kWh / MWh). The
+SPF counts circulation pumps only when the controller is configured to
+(op 2149 index 31), like the EasyNet UI does. Settings and history decoding
+follows the EasyNet web UI and [mcalvete/easynet-web](https://github.com/mcalvete/easynet-web);
+the heating-curve names are an interpretation (the values reproduce the
+current flow setpoint).
 
 The mapping was checked against a live capture
 (`tests/fixtures/ecoair_egw24_v01_12.json`): the values are physically

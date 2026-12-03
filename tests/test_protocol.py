@@ -1,6 +1,7 @@
 """Protocol tests. Run: python -m pytest tests"""
 
 import asyncio
+import json
 import pathlib
 import sys
 
@@ -121,7 +122,7 @@ def test_snapshot_tolerates_missing_optional_blocks_and_retries():
     def handler(request):
         op = int(request.content.decode().split("=")[1])
         calls.append(op)
-        if op in (2153, 2137, 2140):
+        if op not in G2 or op in (2137, 2140):
             return httpx.Response(200, text=f"error_{op}=-4\n-4")
         return httpx.Response(200, text=G2[op])
 
@@ -132,7 +133,8 @@ def test_snapshot_tolerates_missing_optional_blocks_and_retries():
             return await client.snapshot()
 
     snap = asyncio.run(run())
-    assert snap.failed_operations == [2153, 2137, 2140]
+    assert snap.failed_operations[:3] == [2153, 2137, 2140]
+    assert set(snap.failed_operations[3:]) == set(p.SLOW_OPERATIONS)
     assert snap.values["energy_electric_today"] is None
     assert snap.values["outdoor_temperature"] == 25.8
     assert calls.count(2137) == 2  # one retry
@@ -230,3 +232,67 @@ def test_operating_mode_and_defrost():
     assert p.SENSORS["operating_mode"].decode(blocks) == "defrost"
     assert p.BINARY_SENSORS["defrost"].decode(blocks) is True
     assert p.SENSORS["operating_mode"].decode({}) is None
+
+
+def _ecoair_in(month):
+    blocks = _ecoair()
+    blocks[p.CONTEXT_MONTH] = [p.Field(None, str(month))]
+    return blocks
+
+
+def test_real_ecoair_settings_and_history():
+    """Ops 2107-2110, 2141/2143/2154 from the live unit, checked against the EasyNet UI and the owner's settings."""
+    blocks = _ecoair_in(12)
+    v = {k: s.decode(blocks) for k, s in p.SENSORS.items()}
+    b = {k: s.decode(blocks) for k, s in p.BINARY_SENSORS.items()}
+    assert v["heating_cutoff_temperature"] == 21.0  # UI: Stop Temperatur Heizen 21.0
+    assert (v["night_mode_start"], v["night_mode_end"]) == ("22:00", "04:00")  # owner's night mode
+    assert (v["night_mode_compressor_max"], v["night_mode_fan_max"]) == (60.0, 60.0)  # owner: max 60 %
+    assert b["night_mode"] is True and b["heating_enabled"] is True
+    assert b["heating_demand"] is True  # UI: consumption demand SG1
+    assert (v["heat_pump_state"], v["program"]) == ("on", "winter")
+    # heating curve: -10 °C -> 55 °C, 20 °C -> 25 °C
+    assert (v["heating_curve_design_outdoor"], v["heating_curve_design_supply"]) == (-10.0, 55.0)
+    assert (v["heating_curve_mild_outdoor"], v["heating_curve_mild_supply"]) == (20.0, 25.0)
+    # November from the history, December running
+    assert v["energy_heating_last_month"] == 2609.5
+    assert v["energy_electric_last_month"] == 688.1
+    assert v["energy_pumps_last_month"] == 68.9
+    assert v["spf_last_month"] == 3.79  # pumps not counted on this unit (op 2149 index 31 = 0)
+    assert v["energy_heating_12_months"] == round(2609.5 + 383.9, 1)
+    assert v["energy_electric_12_months"] == round(688.1 + 105.1, 1)
+    assert v["spf_month"] == round(383.9 / 105.1, 2)
+    assert v["energy_pumps_month"] == 8.5 and v["energy_pumps_today"] == 1.9
+    assert v["energy_heater_month"] == 0.0  # heater unit flag 10 = Wh; heater unused
+
+
+def test_last_month_wraps_to_december():
+    assert p.SENSORS["energy_heating_last_month"].decode(_ecoair_in(1)) == 0.0  # December slot
+
+
+def test_pumps_counted_when_controller_says_so():
+    blocks = _ecoair_in(12)
+    fields = list(blocks[2149]); fields[31] = p.Field(None, "0001"); blocks[2149] = fields
+    assert p.SENSORS["spf_last_month"].decode(blocks) == round(2609.5 / (688.1 + 68.9), 2)
+
+
+def test_slow_operations_are_cached():
+    calls = []
+    data = json.loads((pathlib.Path(__file__).parent / "fixtures" / "ecoair_egw24_v01_12.json").read_text())["responses"]
+
+    def handler(request):
+        op = int(request.content.decode().split("=")[1])
+        calls.append(op)
+        return httpx.Response(200, text=data[str(op)])
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            p.asyncio.sleep = _no_sleep
+            client = p.EasynetClient(http, "https://gw:8000", "sn", "pw")
+            first = await client.snapshot()
+            second = await client.snapshot()
+            return first, second
+
+    first, second = asyncio.run(run())
+    assert calls.count(2107) == 1 and calls.count(2141) == 1 and calls.count(2148) == 2
+    assert second.values["heating_cutoff_temperature"] == 21.0  # served from cache

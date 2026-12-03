@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.binary_sensor import BinarySensorEntity, BinarySensorEntityDescription
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -12,6 +13,13 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN, MANUFACTURER, MODEL
 from .coordinator import EcoforestCoordinator
 from .protocol import BINARY_SENSORS
+
+ICONS = {
+    "defrost": "mdi:snowflake-melt",
+    "heating_demand": "mdi:radiator",
+    "heating_enabled": "mdi:radiator-disabled",
+    "night_mode": "mdi:weather-night",
+}
 
 
 async def async_setup_entry(
@@ -27,7 +35,8 @@ class EcoforestBinarySensor(CoordinatorEntity[EcoforestCoordinator], BinarySenso
     def __init__(self, coordinator: EcoforestCoordinator, entry: ConfigEntry, key: str) -> None:
         super().__init__(coordinator)
         self.entity_description = BinarySensorEntityDescription(
-            key=key, translation_key=key, icon="mdi:snowflake-melt"
+            key=key, translation_key=key, icon=ICONS.get(key),
+            entity_category=EntityCategory.DIAGNOSTIC if key in ("heating_enabled", "night_mode") else None,
         )
         self._attr_unique_id = f"{entry.unique_id}_{key}"
         self._attr_device_info = DeviceInfo(

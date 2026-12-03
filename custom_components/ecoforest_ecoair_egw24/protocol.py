@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
+from datetime import datetime
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -33,6 +35,13 @@ OP_INSTALLER_COMPRESSOR = 2153
 OP_ALARMS = 1079
 OP_ENERGY_TODAY = 2137
 OP_ENERGY_MONTH = 2140
+OP_SETTINGS_HEATING_CURVE = 2107
+OP_SETTINGS_HEATING = 2108
+OP_SETTINGS_SCHEDULE = 2109
+OP_SETTINGS_SYSTEM = 2110
+OP_YEAR_DHW_HEATING = 2141
+OP_YEAR_ELECTRIC = 2143
+OP_YEAR_PUMPS = 2154
 
 #: Every operation this client may send. Anything else is refused.
 READ_OPERATIONS = frozenset(
@@ -44,12 +53,35 @@ READ_OPERATIONS = frozenset(
         OP_ALARMS,
         OP_ENERGY_TODAY,
         OP_ENERGY_MONTH,
+        OP_SETTINGS_HEATING_CURVE,
+        OP_SETTINGS_HEATING,
+        OP_SETTINGS_SCHEDULE,
+        OP_SETTINGS_SYSTEM,
+        OP_YEAR_DHW_HEATING,
+        OP_YEAR_ELECTRIC,
+        OP_YEAR_PUMPS,
     }
 )
 
 #: Operations whose failure must not fail the whole update (not every
 #: firmware populates them).
-OPTIONAL_OPERATIONS = frozenset({OP_INSTALLER_COMPRESSOR, OP_ALARMS, OP_ENERGY_TODAY, OP_ENERGY_MONTH})
+#: Settings pages and the monthly history change rarely: read them less often.
+SLOW_OPERATIONS: dict[int, int] = {  # operation -> seconds between reads
+    OP_SETTINGS_HEATING_CURVE: 600,
+    OP_SETTINGS_HEATING: 600,
+    OP_SETTINGS_SCHEDULE: 600,
+    OP_SETTINGS_SYSTEM: 600,
+    OP_YEAR_DHW_HEATING: 3600,
+    OP_YEAR_ELECTRIC: 3600,
+    OP_YEAR_PUMPS: 3600,
+}
+
+OPTIONAL_OPERATIONS = frozenset(
+    {OP_INSTALLER_COMPRESSOR, OP_ALARMS, OP_ENERGY_TODAY, OP_ENERGY_MONTH, *SLOW_OPERATIONS}
+)
+
+#: Pseudo block carrying the current calendar month (1-12) for the history sensors.
+CONTEXT_MONTH = 0
 
 #: The controller reports absent probes / unused setpoints as large negative
 #: values (seen: -999.9, -996.9, -99.9). Nothing this unit measures goes that low.
@@ -141,7 +173,8 @@ class SensorDef:
 
     operation: int
     decode: Callable[[dict[int, list[Field]]], Any]
-    kind: str  # temperature | temperature_delta | pressure | power | percent | speed | energy | hours | count | enum | defrost | text | measurement
+    kind: str  # temperature | temperature_delta | pressure | power | percent | speed | energy | energy_period | hours | count | enum | binary | text | measurement
+    options: tuple[str, ...] = ()  # for kind "enum"
 
 
 def _pos(operation: int, index: int, conv: Callable[[str], Any] = tenths):
@@ -209,21 +242,166 @@ def _electric_power(blocks: dict[int, list[Field]]):
     return raw * factor
 
 
-def _energy(operation: int, key: str, unit_key: str):
-    """Energy counter in kWh.
+# Energy unit flags (DAU/MAU, DAAB/MAAB, last word of op 2154) are in tenths:
+# 10 = Wh, 20 = kWh, 30 = MWh; values themselves are in tenths of that unit.
+_ENERGY_TO_KWH = {1: 0.001, 2: 1, 3: 1000}
 
-    The block carries a unit flag (DAU/MAU) in tenths, like the power flag in
-    op 2149. Only 20 (0.1 kWh steps) has been observed; any other unit is
-    reported as unavailable rather than guessed.
-    """
+
+def _energy_factor(raw_flag: str | None) -> float | None:
+    if raw_flag is None:
+        return None
+    return _ENERGY_TO_KWH.get(round(signed(raw_flag) / 10))
+
+
+def _keyed(blocks: dict[int, list[Field]], operation: int) -> dict[str, str]:
+    return {item.key: item.raw for item in blocks.get(operation) or [] if item.key}
+
+
+def _energy(operation: int, key: str, unit_key: str):
+    """Energy counter in kWh, scaled by the unit flag the controller sends with it."""
 
     def decode(blocks: dict[int, list[Field]]):
-        values = {item.key: item.raw for item in blocks.get(operation) or [] if item.key}
-        if key not in values or signed(values.get(unit_key, "0000")) != 20:
+        values = _keyed(blocks, operation)
+        factor = _energy_factor(values.get(unit_key))
+        if key not in values or factor is None:
             return None
-        return round(signed(values[key]) / 10, 1)
+        return round(signed(values[key]) / 10 * factor, 3)
 
     return decode
+
+
+def _include_pumps(blocks: dict[int, list[Field]]) -> bool:
+    """Op 2149 index 31: the controller counts circulation pumps as consumption."""
+    fields = blocks.get(OP_INSTALLER_ENERGY)
+    return bool(fields and len(fields) > 31 and signed(fields[31].raw) == 1)
+
+
+def _spf_month(blocks: dict[int, list[Field]]):
+    heat = _energy(OP_ENERGY_MONTH, "MH", "MAU")(blocks)
+    electric = _energy(OP_ENERGY_MONTH, "ME", "MAU")(blocks)
+    if electric and _include_pumps(blocks):
+        electric += _energy(OP_ENERGY_MONTH, "MCI", "MAU")(blocks) or 0
+    if heat is None or not electric:
+        return None
+    return round(heat / electric, 2)
+
+
+# --- monthly history (ops 2141 / 2143 / 2154), slot per calendar month --------
+_MONTHS = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+
+
+def _current_month(blocks: dict[int, list[Field]]) -> int | None:
+    context = blocks.get(CONTEXT_MONTH)
+    return int(context[0].raw) if context else None
+
+
+def _history(blocks: dict[int, list[Field]], series: str) -> list[float] | None:
+    """Twelve monthly values in kWh (index 0 = January) for heating, electric or pumps."""
+    unit_flag = _keyed(blocks, OP_YEAR_DHW_HEATING).get("MAU")
+    factor = _energy_factor(unit_flag)
+    if factor is None:
+        return None
+    if series == "pumps":
+        fields = blocks.get(OP_YEAR_PUMPS)
+        if not fields or len(fields) < 12:
+            return None
+        raws = [f.raw for f in fields[:12]]
+    else:
+        operation, suffix = {"heating": (OP_YEAR_DHW_HEATING, "H"), "electric": (OP_YEAR_ELECTRIC, "E")}[series]
+        values = _keyed(blocks, operation)
+        raws = [values.get(m + suffix) for m in _MONTHS]
+        if None in raws:
+            return None
+    return [round(signed(r) / 10 * factor, 3) for r in raws]
+
+
+def _last_month(series: str):
+    def decode(blocks: dict[int, list[Field]]):
+        month, values = _current_month(blocks), _history(blocks, series)
+        if month is None or values is None:
+            return None
+        return values[(month - 2) % 12]
+
+    return decode
+
+
+def _spf_last_month(blocks: dict[int, list[Field]]):
+    heat = _last_month("heating")(blocks)
+    electric = _last_month("electric")(blocks)
+    if electric and _include_pumps(blocks):
+        electric += _last_month("pumps")(blocks) or 0
+    if heat is None or not electric:
+        return None
+    return round(heat / electric, 2)
+
+
+def _last_12_months(series: str):
+    """Eleven completed months from the history plus the running month (op 2140)."""
+
+    def decode(blocks: dict[int, list[Field]]):
+        month, values = _current_month(blocks), _history(blocks, series)
+        key = {"heating": "MH", "electric": "ME", "pumps": "MCI"}[series]
+        running = _energy(OP_ENERGY_MONTH, key, "MAU")(blocks)
+        if month is None or values is None or running is None:
+            return None
+        return round(sum(v for i, v in enumerate(values) if i != month - 1) + running, 1)
+
+    return decode
+
+
+def _spf_12_months(blocks: dict[int, list[Field]]):
+    heat = _last_12_months("heating")(blocks)
+    electric = _last_12_months("electric")(blocks)
+    if electric and _include_pumps(blocks):
+        electric += _last_12_months("pumps")(blocks) or 0
+    if heat is None or not electric:
+        return None
+    return round(heat / electric, 2)
+
+
+# --- settings pages (keyed; some values are bare digits, not 4-digit hex) -------
+def _setting(operation: int, key: str, conv: Callable[[str], Any] = tenths):
+    def decode(blocks: dict[int, list[Field]]):
+        raw = _keyed(blocks, operation).get(key)
+        return None if raw is None else conv(raw)
+
+    return decode
+
+
+def _flag(raw: str) -> bool:
+    return int(raw, 16) != 0
+
+
+def _clock(operation: int, hour_key: str, minute_key: str):
+    def decode(blocks: dict[int, list[Field]]):
+        values = _keyed(blocks, operation)
+        if hour_key not in values or minute_key not in values:
+            return None
+        return f"{signed(values[hour_key]):02d}:{signed(values[minute_key]):02d}"
+
+    return decode
+
+
+def _choice(operation: int, key: str, options: tuple[str, ...]):
+    def decode(blocks: dict[int, list[Field]]):
+        raw = _keyed(blocks, operation).get(key)
+        if raw is None:
+            return None
+        index = signed(raw)
+        return options[index] if 0 <= index < len(options) else None
+
+    return decode
+
+
+HEAT_PUMP_STATES = ("off", "on", "emergency")
+PROGRAMS = ("winter", "summer", "auto", "combined", "remote")
+
+
+def _heating_demand(blocks: dict[int, list[Field]]):
+    fields = blocks.get(OP_INSTALLER_ENERGY)
+    if not fields or len(fields) <= 7:
+        return None
+    return signed(fields[7].raw) != 0
 
 
 def _joined(operation: int, high: int, low: int, factor: int):
@@ -288,7 +466,7 @@ def _operating_mode(blocks: dict[int, list[Field]]) -> str | None:
 OPERATING_MODES = ["off", "heating", "screed_drying", "defrost"]
 
 SENSORS: dict[str, SensorDef] = {
-    "operating_mode": SensorDef(OP_INSTALLER_GENERAL, _operating_mode, "enum"),
+    "operating_mode": SensorDef(OP_INSTALLER_GENERAL, _operating_mode, "enum", tuple(OPERATING_MODES)),
     # op 2148 -- general installer page
     "outdoor_temperature": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 21), "temperature"),
     "circuit_supply_temperature": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 22), "temperature"),
@@ -332,10 +510,38 @@ SENSORS: dict[str, SensorDef] = {
     "energy_heating_today": SensorDef(OP_ENERGY_TODAY, _energy(2137, "DH", "DAU"), "energy"),
     "energy_electric_month": SensorDef(OP_ENERGY_MONTH, _energy(2140, "ME", "MAU"), "energy"),
     "energy_heating_month": SensorDef(OP_ENERGY_MONTH, _energy(2140, "MH", "MAU"), "energy"),
+    "energy_pumps_today": SensorDef(OP_ENERGY_TODAY, _energy(2137, "DCI", "DAU"), "energy"),
+    "energy_pumps_month": SensorDef(OP_ENERGY_MONTH, _energy(2140, "MCI", "MAU"), "energy"),
+    "energy_heater_today": SensorDef(OP_ENERGY_TODAY, _energy(2137, "DBEH", "DAAB"), "energy"),
+    "energy_heater_month": SensorDef(OP_ENERGY_MONTH, _energy(2140, "MBEH", "MAAB"), "energy"),
+    "spf_month": SensorDef(OP_ENERGY_MONTH, _spf_month, "measurement"),
+    # monthly history (hourly)
+    "energy_heating_last_month": SensorDef(OP_YEAR_DHW_HEATING, _last_month("heating"), "energy_period"),
+    "energy_electric_last_month": SensorDef(OP_YEAR_ELECTRIC, _last_month("electric"), "energy_period"),
+    "energy_pumps_last_month": SensorDef(OP_YEAR_PUMPS, _last_month("pumps"), "energy_period"),
+    "spf_last_month": SensorDef(OP_YEAR_ELECTRIC, _spf_last_month, "measurement"),
+    "energy_heating_12_months": SensorDef(OP_YEAR_DHW_HEATING, _last_12_months("heating"), "energy_period"),
+    "energy_electric_12_months": SensorDef(OP_YEAR_ELECTRIC, _last_12_months("electric"), "energy_period"),
+    "spf_12_months": SensorDef(OP_YEAR_ELECTRIC, _spf_12_months, "measurement"),
+    # settings (every 10 min)
+    "heat_pump_state": SensorDef(OP_SETTINGS_SYSTEM, _choice(2110, "KO", HEAT_PUMP_STATES), "enum", HEAT_PUMP_STATES),
+    "program": SensorDef(OP_SETTINGS_SYSTEM, _choice(2110, "OPK", PROGRAMS), "enum", PROGRAMS),
+    "heating_cutoff_temperature": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TCC"), "temperature"),
+    "heating_curve_design_outdoor": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TDE"), "temperature"),
+    "heating_curve_design_supply": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TIDE"), "temperature"),
+    "heating_curve_mild_outdoor": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TDI"), "temperature"),
+    "heating_curve_mild_supply": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TIDIG1"), "temperature"),
+    "night_mode_start": SensorDef(OP_SETTINGS_SCHEDULE, _clock(2109, "HHNS", "MHNS"), "text"),
+    "night_mode_end": SensorDef(OP_SETTINGS_SCHEDULE, _clock(2109, "HHNE", "MHNE"), "text"),
+    "night_mode_compressor_max": SensorDef(OP_SETTINGS_SCHEDULE, _setting(2109, "PMHN"), "percent"),
+    "night_mode_fan_max": SensorDef(OP_SETTINGS_SCHEDULE, _setting(2109, "FMPNT"), "percent"),
 }
 
 BINARY_SENSORS: dict[str, SensorDef] = {
-    "defrost": SensorDef(OP_INSTALLER_GENERAL, _defrost, "defrost"),
+    "defrost": SensorDef(OP_INSTALLER_GENERAL, _defrost, "binary"),
+    "heating_demand": SensorDef(OP_INSTALLER_ENERGY, _heating_demand, "binary"),
+    "heating_enabled": SensorDef(OP_SETTINGS_HEATING, _setting(2108, "ECU", _flag), "binary"),
+    "night_mode": SensorDef(OP_SETTINGS_SCHEDULE, _setting(2109, "EHN", _flag), "binary"),
 }
 
 POLL_OPERATIONS = (
@@ -374,6 +580,7 @@ class EasynetClient:
         self._auth = httpx.BasicAuth(username, password)
         self._timeout = timeout
         self._lock = asyncio.Lock()
+        self._slow_cache: dict[int, tuple[float, list[Field]]] = {}
 
     async def read(self, operation: int) -> list[Field]:
         """Send one read operation and parse its response."""
@@ -410,7 +617,12 @@ class EasynetClient:
         async with self._lock:
             blocks: dict[int, list[Field]] = {}
             failed: list[int] = []
-            for operation in POLL_OPERATIONS:
+            now = time.monotonic()
+            due_slow = [
+                op for op, interval in SLOW_OPERATIONS.items()
+                if op not in self._slow_cache or now - self._slow_cache[op][0] >= interval
+            ]
+            for operation in (*POLL_OPERATIONS, *due_slow):
                 try:
                     blocks[operation] = await self._read_retry(operation)
                 except EcoforestAuthError:
@@ -420,7 +632,13 @@ class EasynetClient:
                         raise
                     _LOGGER.debug("Optional %s", err)
                     failed.append(operation)
+                else:
+                    if operation in SLOW_OPERATIONS:
+                        self._slow_cache[operation] = (now, blocks[operation])
                 await asyncio.sleep(0.1)
+            for operation, (_, fields) in self._slow_cache.items():
+                blocks.setdefault(operation, fields)
+            blocks[CONTEXT_MONTH] = [Field(None, str(datetime.now().month))]
 
         values = {name: sensor.decode(blocks) for name, sensor in {**SENSORS, **BINARY_SENSORS}.items()}
         return Snapshot(values, blocks, failed)
