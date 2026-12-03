@@ -8,3 +8,7 @@ DEFAULT_SCAN_INTERVAL = 30  # seconds
 # serves the Ecoforest cloud) starts answering with errors.
 MIN_SCAN_INTERVAL = 10
 MAX_SCAN_INTERVAL = 600
+
+CONF_PROTOCOL = "protocol"
+DEFAULT_PROTOCOL = "https"
+DEFAULT_PORT = 8000

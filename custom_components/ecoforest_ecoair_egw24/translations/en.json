@@ -4,19 +4,24 @@
       "user": {
         "title": "Easynet EGW24 gateway",
         "data": {
-          "host": "Gateway URL",
+          "protocol": "Protocol",
+          "host": "IP address",
+          "port": "Port",
           "username": "Username (serial number)",
           "password": "Password"
         },
         "data_description": {
-          "host": "Usually https://<ip>:8000",
+          "protocol": "https unless your gateway only answers on http",
+          "host": "IP address or host name of the gateway, e.g. 192.168.1.200",
+          "port": "Usually 8000",
           "password": "First 8 characters of the original WLAN password on the gateway label"
         }
       }
     },
     "error": {
       "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
-      "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]"
+      "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
+      "invalid_host": "Enter only the IP address or host name, without protocol, port or path."
     },
     "abort": {
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"

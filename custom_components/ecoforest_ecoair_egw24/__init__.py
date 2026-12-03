@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, Platform
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.httpx_client import create_async_httpx_client
 
 from .const import DOMAIN
 from .coordinator import EcoforestCoordinator
 from .protocol import EasynetClient
+from .url import gateway_url
 
 # Read-only by design: no switch, number or button platform exists.
 PLATFORMS = [Platform.SENSOR]
@@ -23,7 +24,7 @@ def build_client(hass: HomeAssistant, data: dict) -> EasynetClient:
     Home Assistant can reach.
     """
     http = create_async_httpx_client(hass, verify_ssl=False)
-    return EasynetClient(http, data[CONF_HOST], data[CONF_USERNAME], data[CONF_PASSWORD])
+    return EasynetClient(http, gateway_url(data), data[CONF_USERNAME], data[CONF_PASSWORD])
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

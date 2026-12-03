@@ -189,3 +189,14 @@ def test_real_ecoair_capture():
     assert (v["energy_heating_month"], v["energy_electric_month"]) == (383.9, 105.1)
     assert (v["energy_heating_today"], v["energy_electric_today"]) == (86.8, 24.1)
     assert v["alarm"] == "N"
+
+
+def test_gateway_url():
+    sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "custom_components" / "ecoforest_ecoair_egw24"))
+    import url
+
+    assert url.gateway_url({"protocol": "https", "host": "10.1.15.151", "port": 8000}) == "https://10.1.15.151:8000"
+    assert url.gateway_url({"host": "https://10.1.15.151:8000/"}) == "https://10.1.15.151:8000"  # pre-0.3.1 entries
+    assert url.valid_host("10.1.15.151") and url.valid_host("easynet.lan")
+    for bad in ("http://10.1.15.151", "10.1.15.151:8000", "10.1.15.151/", "", " "):
+        assert not url.valid_host(bad)

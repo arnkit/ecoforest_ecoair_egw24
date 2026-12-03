@@ -18,12 +18,21 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 
 from . import build_client
 from .const import (
+    CONF_PROTOCOL,
     CONF_SCAN_INTERVAL,
+    DEFAULT_PORT,
+    DEFAULT_PROTOCOL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MANUFACTURER,
@@ -32,16 +41,24 @@ from .const import (
     MODEL,
 )
 from .protocol import OP_INSTALLER_GENERAL, EcoforestAuthError, EcoforestConnectionError
+from .url import valid_host
 
 _LOGGER = logging.getLogger(__name__)
 
-SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_HOST, default="https://"): str,
-        vol.Required(CONF_USERNAME): str,
-        vol.Required(CONF_PASSWORD): str,
-    }
-)
+def _schema(defaults: dict[str, Any]) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Required(CONF_PROTOCOL, default=defaults.get(CONF_PROTOCOL, DEFAULT_PROTOCOL)): SelectSelector(
+                SelectSelectorConfig(options=["https", "http"], mode=SelectSelectorMode.DROPDOWN)
+            ),
+            vol.Required(CONF_HOST, default=defaults.get(CONF_HOST, "")): str,
+            vol.Required(CONF_PORT, default=defaults.get(CONF_PORT, DEFAULT_PORT)): NumberSelector(
+                NumberSelectorConfig(min=1, max=65535, step=1, mode=NumberSelectorMode.BOX)
+            ),
+            vol.Required(CONF_USERNAME, default=defaults.get(CONF_USERNAME, "")): str,
+            vol.Required(CONF_PASSWORD): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+        }
+    )
 
 
 class EcoforestEgw24ConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -55,6 +72,15 @@ class EcoforestEgw24ConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = {
+                **user_input,
+                CONF_HOST: user_input[CONF_HOST].strip(),
+                CONF_PORT: int(user_input[CONF_PORT]),
+                CONF_USERNAME: user_input[CONF_USERNAME].strip(),
+            }
+        if user_input is not None and not valid_host(user_input[CONF_HOST]):
+            errors[CONF_HOST] = "invalid_host"
+        elif user_input is not None:
             client = build_client(self.hass, user_input)
             try:
                 await client.read(OP_INSTALLER_GENERAL)
@@ -69,7 +95,9 @@ class EcoforestEgw24ConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(title=f"{MANUFACTURER} {MODEL}", data=user_input)
 
-        return self.async_show_form(step_id="user", data_schema=SCHEMA, errors=errors)
+        return self.async_show_form(
+            step_id="user", data_schema=_schema(user_input or {}), errors=errors
+        )
 
 
 class EcoforestOptionsFlow(OptionsFlowWithReload):

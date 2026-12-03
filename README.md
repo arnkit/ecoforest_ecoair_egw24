@@ -26,7 +26,9 @@ that does produce DHW, check those values against the web interface first.
 1. HACS → ⋮ → Custom repositories → this repository, category *Integration*.
 2. Install, restart Home Assistant.
 3. *Settings → Devices & services → Add integration → Ecoforest ecoAIR (Easynet EGW24)*.
-   - **Gateway URL:** `https://<ip>:8000`
+   - **Protocol:** `https` (default)
+   - **IP address:** the gateway's IP, e.g. `192.168.1.200`
+   - **Port:** `8000` (default)
    - **Username:** serial number of the heat pump
    - **Password:** first 8 characters of the original WLAN password on the gateway label
 
