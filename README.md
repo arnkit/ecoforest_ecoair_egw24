@@ -16,6 +16,11 @@ interface makes.
 Tested against: ecoAIR, heat pump `AWD24_HP_V02B03`, gateway `EGW24_V01.12`,
 API `HP24_Gateway_V01.04`.
 
+**Tested installation: heating only.** Domestic hot water is disabled on the
+heat pump; DHW is produced by a separate DHW heat pump. The DHW sensors are
+therefore unverified and stay *unavailable* on this installation. On a unit
+that does produce DHW, check those values against the web interface first.
+
 ## Install
 
 1. HACS → ⋮ → Custom repositories → this repository, category *Integration*.
