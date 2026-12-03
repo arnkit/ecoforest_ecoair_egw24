@@ -207,6 +207,23 @@ def _electric_power(blocks: dict[int, list[Field]]):
     return raw * factor
 
 
+def _energy(operation: int, key: str, unit_key: str):
+    """Energy counter in kWh.
+
+    The block carries a unit flag (DAU/MAU) in tenths, like the power flag in
+    op 2149. Only 20 (0.1 kWh steps) has been observed; any other unit is
+    reported as unavailable rather than guessed.
+    """
+
+    def decode(blocks: dict[int, list[Field]]):
+        values = {item.key: item.raw for item in blocks.get(operation) or [] if item.key}
+        if key not in values or signed(values.get(unit_key, "0000")) != 20:
+            return None
+        return round(signed(values[key]) / 10, 1)
+
+    return decode
+
+
 def _cop(blocks: dict[int, list[Field]]):
     heat = _power(1)(blocks)
     electric = _electric_power(blocks)
@@ -222,8 +239,6 @@ SENSORS: dict[str, SensorDef] = {
     "circuit_return_temperature": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 19), "temperature"),
     "circuit_pressure": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 18), "pressure"),
     "circuit_pump_regulation": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 16), "percent"),
-    "fan_regulation_rvea": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 30), "percent"),
-    "fan_regulation_rvau": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 31), "percent"),
     # op 2149 -- energy / refrigerant page
     "heating_power": SensorDef(OP_INSTALLER_ENERGY, _power(1), "power"),
     "cooling_power": SensorDef(OP_INSTALLER_ENERGY, _power(2), "power"),
@@ -245,13 +260,12 @@ SENSORS: dict[str, SensorDef] = {
     "buffer_setpoint_heating": SensorDef(OP_INSTALLER_SETPOINTS, _pos(2151, 21), "temperature"),
     "dhw_setpoint": SensorDef(OP_INSTALLER_SETPOINTS, _pos(2151, 26), "temperature"),
     "dhw_temperature": SensorDef(OP_INSTALLER_SETPOINTS, _pos(2151, 28), "temperature"),
-    "dhw_recirculation_temperature": SensorDef(OP_INSTALLER_SETPOINTS, _pos(2151, 31), "temperature"),
     # optional blocks
     "alarm": SensorDef(OP_ALARMS, _key(OP_ALARMS, "get_alarmas", _text), "text"),
-    "energy_electric_today": SensorDef(OP_ENERGY_TODAY, _key(2137, "DE"), "energy"),
-    "energy_heating_today": SensorDef(OP_ENERGY_TODAY, _key(2137, "DH"), "energy"),
-    "energy_electric_month": SensorDef(OP_ENERGY_MONTH, _key(2140, "ME"), "energy"),
-    "energy_heating_month": SensorDef(OP_ENERGY_MONTH, _key(2140, "MH"), "energy"),
+    "energy_electric_today": SensorDef(OP_ENERGY_TODAY, _energy(2137, "DE", "DAU"), "energy"),
+    "energy_heating_today": SensorDef(OP_ENERGY_TODAY, _energy(2137, "DH", "DAU"), "energy"),
+    "energy_electric_month": SensorDef(OP_ENERGY_MONTH, _energy(2140, "ME", "MAU"), "energy"),
+    "energy_heating_month": SensorDef(OP_ENERGY_MONTH, _energy(2140, "MH", "MAU"), "energy"),
 }
 
 POLL_OPERATIONS = (

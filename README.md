@@ -42,15 +42,23 @@ Every 30 s, one request at a time:
 
 Field positions and scaling come from the gateway's own web UI script
 (`informacion_1_instalador.js`), which labels each index it reads. Power
-uses the unit flag the controller reports (W, 0.1 kW or 0.1 MW). Absent
-probes (-999.9 and similar) show as *unavailable*, not as a number.
+uses the unit flag the controller reports (W, 0.1 kW or 0.1 MW); energy
+counters are only reported when their unit flag reads 0.1 kWh. Absent
+probes (-999.9 and similar) show as *unavailable*, not as a number – on a
+unit without domestic hot water the DHW sensors stay unavailable.
+
+The mapping was checked against a live capture
+(`tests/fixtures/ecoair_egw24_v01_12.json`): the values are physically
+consistent (superheat = suction − evaporation temperature, condensing and
+evaporation temperatures match the measured pressures, COP and monthly SPF
+plausible for the outdoor and flow temperatures).
 
 Refrigerant-circuit values are diagnostic entities.
 
 ## Verify the mapping on your unit
 
-Positions are taken from the web UI, but only partly checked against a live
-ecoAIR. Before relying on a value, compare it once with the Easynet web interface:
+On other firmware or another ecoAIR model, compare a few values once with the
+Easynet web interface:
 
 ```bash
 python3 scripts/capture.py https://<ip>:8000 <serial>

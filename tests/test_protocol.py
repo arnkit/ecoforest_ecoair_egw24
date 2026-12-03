@@ -80,8 +80,8 @@ def test_decode_g2_capture():
     assert v["dhw_setpoint"] is None  # FC19 = -99.9: unused on that unit
     assert v["buffer_temperature_heating"] == 8.9
     assert v["alarm"] == "N"
-    assert v["energy_electric_month"] == 50.0
-    assert v["energy_heating_today"] == 10.0
+    # energy unit flag (DAU/MAU) is 0 in this capture -> not guessed
+    assert v["energy_electric_month"] is None
 
 
 def test_power_unit_watts():
@@ -163,3 +163,28 @@ def test_auth_error():
 
 async def _no_sleep(_):
     return None
+
+
+def _ecoair():
+    import json
+    data = json.loads((pathlib.Path(__file__).parent / "fixtures" / "ecoair_egw24_v01_12.json").read_text())
+    return {int(op): p.parse_response(int(op), text) for op, text in data["responses"].items()}
+
+
+def test_real_ecoair_capture():
+    """ecoAIR on EGW24_V01.12. Expected values cross-checked for physical consistency."""
+    v = {k: s.decode(_ecoair()) for k, s in p.SENSORS.items()}
+    assert v["outdoor_temperature"] == 3.8
+    assert (v["circuit_supply_temperature"], v["circuit_return_temperature"]) == (42.6, 37.8)
+    assert v["heating_setpoint_dg1"] == 41.8
+    # pu = 0x0A -> watts
+    assert (v["heating_power"], v["electric_power"], v["cop"]) == (6346, 1483, 4.28)
+    # refrigerant circuit: superheat = suction temp - evaporation temp
+    assert v["superheat"] == round(v["suction_temperature"] - v["evaporation_temperature"], 1) == 3.7
+    assert v["compressor_speed"] == 2509
+    # no DHW on this unit: probe/setpoint markers -> unavailable
+    assert v["dhw_temperature"] is None and v["dhw_setpoint"] is None
+    # energy, unit flag 20 -> 0.1 kWh
+    assert (v["energy_heating_month"], v["energy_electric_month"]) == (383.9, 105.1)
+    assert (v["energy_heating_today"], v["energy_electric_today"]) == (86.8, 24.1)
+    assert v["alarm"] == "N"

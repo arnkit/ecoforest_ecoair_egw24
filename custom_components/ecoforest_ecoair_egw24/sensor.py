@@ -45,7 +45,7 @@ KINDS: dict[str, dict] = {
 DIAGNOSTIC = {
     "suction_pressure", "discharge_pressure", "suction_temperature", "discharge_temperature",
     "superheat", "condensing_temperature", "evaporation_temperature", "expansion_valve_opening",
-    "fan_regulation_rvea", "fan_regulation_rvau", "circuit_pump_regulation",
+    "circuit_pump_regulation",
 }
 
 
