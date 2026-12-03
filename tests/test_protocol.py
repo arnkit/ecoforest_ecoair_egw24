@@ -182,6 +182,7 @@ def test_real_ecoair_capture():
     # refrigerant circuit: superheat = suction temp - evaporation temp
     assert v["superheat"] == round(v["suction_temperature"] - v["evaporation_temperature"], 1) == 3.7
     assert v["compressor_speed"] == 2509
+    assert v["fan_speed"] == 100.0  # confirmed on the unit: fan running at 100 %
     # no DHW on this unit: probe/setpoint markers -> unavailable
     assert v["dhw_temperature"] is None and v["dhw_setpoint"] is None
     # energy, unit flag 20 -> 0.1 kWh

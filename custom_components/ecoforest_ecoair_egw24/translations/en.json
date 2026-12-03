@@ -110,6 +110,9 @@
       },
       "energy_heating_month": {
         "name": "Heating energy this month"
+      },
+      "fan_speed": {
+        "name": "Fan speed"
       }
     }
   }

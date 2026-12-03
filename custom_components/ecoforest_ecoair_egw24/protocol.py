@@ -239,6 +239,9 @@ SENSORS: dict[str, SensorDef] = {
     "circuit_return_temperature": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 19), "temperature"),
     "circuit_pressure": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 18), "pressure"),
     "circuit_pump_regulation": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 16), "percent"),
+    # rvea: fan regulation of the unit. Index 31 (rvau, aerotherm fan for
+    # hybrid installations) is not exposed; it reads 0 on an ecoAIR.
+    "fan_speed": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 30), "percent"),
     # op 2149 -- energy / refrigerant page
     "heating_power": SensorDef(OP_INSTALLER_ENERGY, _power(1), "power"),
     "cooling_power": SensorDef(OP_INSTALLER_ENERGY, _power(2), "power"),
