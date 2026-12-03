@@ -53,8 +53,7 @@ DIAGNOSTIC = {
     "superheat", "condensing_temperature", "evaporation_temperature", "expansion_valve_opening",
     "circuit_pump_regulation", "compressor_hours", "compressor_starts", "compressor_starts_per_hour",
     "inverter_temperature", "evaporator_delta_t",
-    "heating_curve_design_outdoor", "heating_curve_design_supply", "heating_curve_mild_outdoor",
-    "heating_curve_mild_supply", "night_mode_start", "night_mode_end", "night_mode_compressor_max",
+    "heating_curve_design_outdoor", "heating_curve_design_supply", "heating_curve_room_temperature", "night_mode_start", "night_mode_end", "night_mode_compressor_max",
     "night_mode_fan_max", "heating_cutoff_temperature", "program", "heat_pump_state",
 }
 

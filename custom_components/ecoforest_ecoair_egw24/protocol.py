@@ -529,8 +529,10 @@ SENSORS: dict[str, SensorDef] = {
     "heating_cutoff_temperature": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TCC"), "temperature"),
     "heating_curve_design_outdoor": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TDE"), "temperature"),
     "heating_curve_design_supply": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TIDE"), "temperature"),
-    "heating_curve_mild_outdoor": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TDI"), "temperature"),
-    "heating_curve_mild_supply": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TIDIG1"), "temperature"),
+    # Base point of the curve (room temperature; supply = room temperature there).
+    # The controller's setpoints follow 20 + (55-20) * ((20-T_out)/30)^(1/1.3) for
+    # TDE -10 / TIDE 55 / TDI 20 with radiators, checked against the live unit.
+    "heating_curve_room_temperature": SensorDef(OP_SETTINGS_HEATING_CURVE, _setting(2107, "TDI"), "temperature"),
     "night_mode_start": SensorDef(OP_SETTINGS_SCHEDULE, _clock(2109, "HHNS", "MHNS"), "text"),
     "night_mode_end": SensorDef(OP_SETTINGS_SCHEDULE, _clock(2109, "HHNE", "MHNE"), "text"),
     "night_mode_compressor_max": SensorDef(OP_SETTINGS_SCHEDULE, _setting(2109, "PMHN"), "percent"),

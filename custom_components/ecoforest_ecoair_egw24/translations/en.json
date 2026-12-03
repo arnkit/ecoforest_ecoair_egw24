@@ -209,12 +209,6 @@
       "heating_curve_design_supply": {
         "name": "Heating curve design supply temperature"
       },
-      "heating_curve_mild_outdoor": {
-        "name": "Heating curve mild outdoor temperature"
-      },
-      "heating_curve_mild_supply": {
-        "name": "Heating curve mild supply temperature"
-      },
       "night_mode_start": {
         "name": "Night mode start"
       },
@@ -226,6 +220,9 @@
       },
       "night_mode_fan_max": {
         "name": "Night mode fan limit"
+      },
+      "heating_curve_room_temperature": {
+        "name": "Heating curve room temperature"
       }
     },
     "binary_sensor": {

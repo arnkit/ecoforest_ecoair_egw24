@@ -36,6 +36,18 @@ Remove other Ecoforest integrations polling the same gateway first; the
 gateway answers with errors when it gets too many requests at once.
 Requires Home Assistant 2025.8 or newer.
 
+## Documentation
+
+- [docs/entities.md](docs/entities.md) – every entity with its source operation, field, decoding, read interval and verification status
+- [docs/dashboard.md](docs/dashboard.md) – ready-made dashboard view with a hydraulic/refrigerant schematic
+
+![Dashboard](dashboard/preview.png)
+
+## Icon
+
+The integration ships its own icon (`brand/`), shown from Home Assistant
+2026.3 on. It is a generic heat-pump drawing, not the Ecoforest logo.
+
 ## Polling interval
 
 Default 30 s. Change it under *Settings → Devices & services → Ecoforest ecoAIR

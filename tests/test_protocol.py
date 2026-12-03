@@ -251,9 +251,13 @@ def test_real_ecoair_settings_and_history():
     assert b["night_mode"] is True and b["heating_enabled"] is True
     assert b["heating_demand"] is True  # UI: consumption demand SG1
     assert (v["heat_pump_state"], v["program"]) == ("on", "winter")
-    # heating curve: -10 °C -> 55 °C, 20 °C -> 25 °C
+    # heating curve 55 °C at -10 °C, base point 20/20 (owner's setting)
     assert (v["heating_curve_design_outdoor"], v["heating_curve_design_supply"]) == (-10.0, 55.0)
-    assert (v["heating_curve_mild_outdoor"], v["heating_curve_mild_supply"]) == (20.0, 25.0)
+    assert v["heating_curve_room_temperature"] == 20.0
+    # the controller's flow setpoints follow this curve with radiator exponent n = 1.3
+    curve = lambda t_out: round(20 + (55 - 20) * ((20 - t_out) / 30) ** (1 / 1.3), 1)
+    assert (curve(3.8), curve(4.3)) == (41.8, 41.3)  # EasyNet showed 41.8 / 41.3 °C at these outdoor temps
+    assert v["heating_setpoint_dg1"] == curve(3.8)
     # November from the history, December running
     assert v["energy_heating_last_month"] == 2609.5
     assert v["energy_electric_last_month"] == 688.1
@@ -296,3 +300,18 @@ def test_slow_operations_are_cached():
     first, second = asyncio.run(run())
     assert calls.count(2107) == 1 and calls.count(2141) == 1 and calls.count(2148) == 2
     assert second.values["heating_cutoff_temperature"] == 21.0  # served from cache
+
+
+def test_entity_documentation_is_complete_and_current():
+    import subprocess
+    script = pathlib.Path(__file__).parents[1] / "scripts" / "gen_entities_doc.py"
+    result = subprocess.run([sys.executable, str(script), "--check"], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr or result.stdout
+
+
+def test_dashboard_uses_documented_entities():
+    import re
+    root = pathlib.Path(__file__).parents[1]
+    documented = set(re.findall(r"`((?:binary_)?sensor\.ecoforest_ecoair_\w+)`", (root / "docs" / "entities.md").read_text()))
+    used = set(re.findall(r"(?:binary_)?sensor\.ecoforest_ecoair_\w+", (root / "dashboard" / "ecoair_dashboard.yaml").read_text()))
+    assert used and used <= documented, sorted(used - documented)
