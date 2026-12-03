@@ -1,11 +1,13 @@
 {
   "domain": "ecoforest_ecoair_egw24",
   "name": "Ecoforest ecoAIR (Easynet EGW24, read-only)",
-  "codeowners": ["@arnkit"],
+  "codeowners": [
+    "@arnkit"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/arnkit/ecoforest_ecoair_egw24",
   "issue_tracker": "https://github.com/arnkit/ecoforest_ecoair_egw24/issues",
   "iot_class": "local_polling",
   "requirements": [],
-  "version": "0.3.1"
+  "version": "0.4.0"
 }

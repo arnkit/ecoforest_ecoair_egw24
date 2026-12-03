@@ -29,6 +29,7 @@ CGI_PATH = "/recepcion_datos_4.cgi"
 OP_INSTALLER_GENERAL = 2148
 OP_INSTALLER_ENERGY = 2149
 OP_INSTALLER_SETPOINTS = 2151
+OP_INSTALLER_COMPRESSOR = 2153
 OP_ALARMS = 1079
 OP_ENERGY_TODAY = 2137
 OP_ENERGY_MONTH = 2140
@@ -39,6 +40,7 @@ READ_OPERATIONS = frozenset(
         OP_INSTALLER_GENERAL,
         OP_INSTALLER_ENERGY,
         OP_INSTALLER_SETPOINTS,
+        OP_INSTALLER_COMPRESSOR,
         OP_ALARMS,
         OP_ENERGY_TODAY,
         OP_ENERGY_MONTH,
@@ -47,7 +49,7 @@ READ_OPERATIONS = frozenset(
 
 #: Operations whose failure must not fail the whole update (not every
 #: firmware populates them).
-OPTIONAL_OPERATIONS = frozenset({OP_ALARMS, OP_ENERGY_TODAY, OP_ENERGY_MONTH})
+OPTIONAL_OPERATIONS = frozenset({OP_INSTALLER_COMPRESSOR, OP_ALARMS, OP_ENERGY_TODAY, OP_ENERGY_MONTH})
 
 #: The controller reports absent probes / unused setpoints as large negative
 #: values (seen: -999.9, -996.9, -99.9). Nothing this unit measures goes that low.
@@ -139,7 +141,7 @@ class SensorDef:
 
     operation: int
     decode: Callable[[dict[int, list[Field]]], Any]
-    kind: str  # temperature | temperature_delta | pressure | power | percent | speed | energy | text | measurement
+    kind: str  # temperature | temperature_delta | pressure | power | percent | speed | energy | hours | count | text | measurement
 
 
 def _pos(operation: int, index: int, conv: Callable[[str], Any] = tenths):
@@ -224,6 +226,27 @@ def _energy(operation: int, key: str, unit_key: str):
     return decode
 
 
+def _joined(operation: int, high: int, low: int, factor: int):
+    """Counter split over two words, shown by the web UI as high and low concatenated
+    (hours: 3 digits per word, starts: 4 digits per word)."""
+
+    def decode(blocks: dict[int, list[Field]]):
+        fields = blocks.get(operation)
+        if fields is None or max(high, low) >= len(fields):
+            return None
+        return signed(fields[high].raw) * factor + signed(fields[low].raw)
+
+    return decode
+
+
+def _starts_per_hour(blocks: dict[int, list[Field]]):
+    """Web UI: integer part at index 1, three decimals at index 0."""
+    fields = blocks.get(OP_INSTALLER_COMPRESSOR)
+    if fields is None or len(fields) < 2:
+        return None
+    return round(signed(fields[1].raw) + signed(fields[0].raw) / 1000, 3)
+
+
 def _cop(blocks: dict[int, list[Field]]):
     heat = _power(1)(blocks)
     electric = _electric_power(blocks)
@@ -263,6 +286,13 @@ SENSORS: dict[str, SensorDef] = {
     "buffer_setpoint_heating": SensorDef(OP_INSTALLER_SETPOINTS, _pos(2151, 21), "temperature"),
     "dhw_setpoint": SensorDef(OP_INSTALLER_SETPOINTS, _pos(2151, 26), "temperature"),
     "dhw_temperature": SensorDef(OP_INSTALLER_SETPOINTS, _pos(2151, 28), "temperature"),
+    # op 2153 -- compressor / defrost page (optional)
+    "compressor_hours": SensorDef(OP_INSTALLER_COMPRESSOR, _joined(2153, 27, 28, 1000), "hours"),
+    "compressor_starts": SensorDef(OP_INSTALLER_COMPRESSOR, _joined(2153, 2, 3, 10000), "count"),
+    "compressor_starts_per_hour": SensorDef(OP_INSTALLER_COMPRESSOR, _starts_per_hour, "measurement"),
+    "inverter_temperature": SensorDef(OP_INSTALLER_COMPRESSOR, _pos(2153, 4, _int), "temperature"),
+    "evaporator_delta_t": SensorDef(OP_INSTALLER_COMPRESSOR, _pos(2153, 5), "temperature_delta"),
+    "frost_level": SensorDef(OP_INSTALLER_COMPRESSOR, _pos(2153, 6), "percent"),
     # optional blocks
     "alarm": SensorDef(OP_ALARMS, _key(OP_ALARMS, "get_alarmas", _text), "text"),
     "energy_electric_today": SensorDef(OP_ENERGY_TODAY, _energy(2137, "DE", "DAU"), "energy"),
@@ -275,6 +305,7 @@ POLL_OPERATIONS = (
     OP_INSTALLER_GENERAL,
     OP_INSTALLER_ENERGY,
     OP_INSTALLER_SETPOINTS,
+    OP_INSTALLER_COMPRESSOR,
     OP_ALARMS,
     OP_ENERGY_TODAY,
     OP_ENERGY_MONTH,

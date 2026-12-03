@@ -17,6 +17,7 @@ from homeassistant.const import (
     UnitOfPower,
     UnitOfPressure,
     UnitOfTemperature,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -39,13 +40,16 @@ KINDS: dict[str, dict] = {
     "energy": dict(device_class=SensorDeviceClass.ENERGY, native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, state_class=SensorStateClass.TOTAL_INCREASING),
     "measurement": dict(state_class=M),
     "text": dict(),
+    "hours": dict(device_class=SensorDeviceClass.DURATION, native_unit_of_measurement=UnitOfTime.HOURS, state_class=SensorStateClass.TOTAL_INCREASING),
+    "count": dict(state_class=SensorStateClass.TOTAL_INCREASING),
 }
 
 # Refrigerant-circuit internals are diagnostics; hide them from default dashboards.
 DIAGNOSTIC = {
     "suction_pressure", "discharge_pressure", "suction_temperature", "discharge_temperature",
     "superheat", "condensing_temperature", "evaporation_temperature", "expansion_valve_opening",
-    "circuit_pump_regulation",
+    "circuit_pump_regulation", "compressor_hours", "compressor_starts", "compressor_starts_per_hour",
+    "inverter_temperature", "evaporator_delta_t",
 }
 
 

@@ -121,7 +121,7 @@ def test_snapshot_tolerates_missing_optional_blocks_and_retries():
     def handler(request):
         op = int(request.content.decode().split("=")[1])
         calls.append(op)
-        if op in (2137, 2140):
+        if op in (2153, 2137, 2140):
             return httpx.Response(200, text=f"error_{op}=-4\n-4")
         return httpx.Response(200, text=G2[op])
 
@@ -132,7 +132,7 @@ def test_snapshot_tolerates_missing_optional_blocks_and_retries():
             return await client.snapshot()
 
     snap = asyncio.run(run())
-    assert snap.failed_operations == [2137, 2140]
+    assert snap.failed_operations == [2153, 2137, 2140]
     assert snap.values["energy_electric_today"] is None
     assert snap.values["outdoor_temperature"] == 25.8
     assert calls.count(2137) == 2  # one retry
@@ -200,3 +200,21 @@ def test_gateway_url():
     assert url.valid_host("10.1.15.151") and url.valid_host("easynet.lan")
     for bad in ("http://10.1.15.151", "10.1.15.151:8000", "10.1.15.151/", "", " "):
         assert not url.valid_host(bad)
+
+
+def test_real_ecoair_compressor_page():
+    """Op 2153, checked against the EasyNet web UI shown at the same time."""
+    v = {k: s.decode(_ecoair()) for k, s in p.SENSORS.items()}
+    assert v["compressor_hours"] == 476  # UI: 000475 h about an hour earlier
+    assert v["compressor_starts"] == 25  # UI: 00000025
+    assert v["compressor_starts_per_hour"] == 0.053  # UI: 0.053
+    assert v["inverter_temperature"] == 39  # UI: 39 °C
+    assert v["evaporator_delta_t"] == 5.5  # UI: 5.4 °C (DT Wärmetauscher)
+    assert v["frost_level"] == 68.5
+
+
+def test_joined_counters():
+    blocks = {2153: [p.Field(None, "0000")] * 2 + [p.Field(None, "0001"), p.Field(None, "0002")]
+              + [p.Field(None, "0000")] * 23 + [p.Field(None, "0002"), p.Field(None, "000F")]}
+    assert p.SENSORS["compressor_starts"].decode(blocks) == 10002
+    assert p.SENSORS["compressor_hours"].decode(blocks) == 2015

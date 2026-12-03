@@ -33,16 +33,16 @@
         "name": "Outdoor temperature"
       },
       "circuit_supply_temperature": {
-        "name": "Circuit supply temperature (TIC)"
+        "name": "Primary supply temperature (TIC)"
       },
       "circuit_return_temperature": {
-        "name": "Circuit return temperature (TRC)"
+        "name": "Primary return temperature (TRC)"
       },
       "circuit_pressure": {
-        "name": "Circuit pressure (PCC)"
+        "name": "Primary circuit pressure (PCC)"
       },
       "circuit_pump_regulation": {
-        "name": "Circuit pump regulation (BC)"
+        "name": "Primary pump regulation (outdoor unit)"
       },
       "heating_power": {
         "name": "Heating power"
@@ -118,6 +118,24 @@
       },
       "fan_speed": {
         "name": "Fan speed"
+      },
+      "compressor_hours": {
+        "name": "Compressor hours"
+      },
+      "compressor_starts": {
+        "name": "Compressor starts"
+      },
+      "compressor_starts_per_hour": {
+        "name": "Compressor starts per hour"
+      },
+      "inverter_temperature": {
+        "name": "Inverter temperature"
+      },
+      "evaporator_delta_t": {
+        "name": "Evaporator delta T"
+      },
+      "frost_level": {
+        "name": "Frost level"
       }
     }
   },
@@ -129,7 +147,7 @@
           "scan_interval": "Polling interval"
         },
         "data_description": {
-          "scan_interval": "Seconds between polls (10\u2013600). One poll is six requests to the gateway; very short intervals can make it answer with errors, also in the Ecoforest app."
+          "scan_interval": "Seconds between polls (10\u2013600). One poll is seven requests to the gateway; very short intervals can make it answer with errors, also in the Ecoforest app."
         }
       }
     }

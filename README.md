@@ -40,7 +40,7 @@ Requires Home Assistant 2025.8 or newer.
 
 Default 30 s. Change it under *Settings → Devices & services → Ecoforest ecoAIR
 → Configure* (10–600 s); the integration reloads and applies it at once.
-One poll is six sequential requests to the gateway, which also serves the
+One poll is seven sequential requests to the gateway, which also serves the
 Ecoforest cloud and app. Very short intervals can make it answer with errors.
 
 ## What it reads
@@ -49,9 +49,10 @@ At each poll, one request at a time:
 
 | Operation | Web UI page | Used for |
 |---|---|---|
-| 2148 | Installer → information | outdoor temperature, circuit supply/return (TIC/TRC), circuit pressure, pump and fan regulation |
+| 2148 | Installer → information | outdoor temperature; primary (glycol) circuit of the outdoor unit: supply/return (TIC/TRC), pressure, pump regulation; fan |
 | 2149 | Installer → information | heating/cooling/electric power, COP, refrigerant circuit (pressures, temperatures, superheat, EEV, compressor) |
 | 2151 | Installer → information | heating/buffer setpoints, buffer and DHW temperatures, DHW setpoint, recirculation |
+| 2153 | Installer → information | compressor hours, starts, starts per hour, inverter temperature, evaporator ΔT, frost level – optional |
 | 1079 | alarms | current alarm code (`N` = none) – optional |
 | 2137 / 2140 | energy | today / month-to-date energy – optional |
 
@@ -61,6 +62,11 @@ uses the unit flag the controller reports (W, 0.1 kW or 0.1 MW); energy
 counters are only reported when their unit flag reads 0.1 kWh. Absent
 probes (-999.9 and similar) show as *unavailable*, not as a number – on a
 unit without domestic hot water the DHW sensors stay unavailable.
+
+With a Hidrokit HK-EH-S the heat pump circuit (glycol) and the heating circuit
+are separated by a plate heat exchanger. TIC/TRC/PCC and the pump regulation
+belong to the outdoor unit's primary circuit (the EasyNet web UI shows them on
+the outdoor unit). The heating-circuit supply temperature is not available.
 
 The mapping was checked against a live capture
 (`tests/fixtures/ecoair_egw24_v01_12.json`): the values are physically
