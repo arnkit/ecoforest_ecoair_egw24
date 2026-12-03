@@ -243,12 +243,23 @@
   "options": {
     "step": {
       "init": {
-        "title": "Polling",
+        "title": "Polling intervals",
+        "description": "Seconds between reads, per section of the gateway pages. The live interval sets the poll rate; each other section is read at the first poll after its interval has passed, so its effective interval is a multiple of the live interval. Every request also loads the gateway, which serves the Ecoforest app and cloud as well.",
         "data": {
-          "scan_interval": "Polling interval"
+          "scan_interval": "Live values",
+          "interval_alarms": "Alarms",
+          "interval_compressor": "Compressor counters",
+          "interval_energy": "Energy today and this month",
+          "interval_settings": "Settings",
+          "interval_history": "Monthly history"
         },
         "data_description": {
-          "scan_interval": "Seconds between polls (10\u2013600). One poll is seven requests to the gateway; very short intervals can make it answer with errors, also in the Ecoforest app."
+          "scan_interval": "Pages 2148, 2149, 2151: temperatures, pressures, power, operating mode, defrost. 10–600 s, default 30.",
+          "interval_alarms": "Page 1079: active alarm. Default 30.",
+          "interval_compressor": "Page 2153: hours, starts, inverter and frost protection values. Default 60.",
+          "interval_energy": "Pages 2137, 2140: energy counters and SPF of the running month. Default 60.",
+          "interval_settings": "Pages 2107–2110: heating curve, cutoff, night mode, operating mode. Default 600.",
+          "interval_history": "Pages 2141, 2143, 2154: last month and last 12 months. Default 3600."
         }
       }
     }

@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
+from .const import intervals_from_options
 from .protocol import EasynetClient, EcoforestAuthError, EcoforestError, Snapshot
 
 _LOGGER = logging.getLogger(__name__)
@@ -22,9 +22,9 @@ class EcoforestCoordinator(DataUpdateCoordinator[Snapshot]):
             hass,
             _LOGGER,
             name="ecoforest_ecoair_egw24",
-            update_interval=timedelta(
-                seconds=entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-            ),
+            # One poll per live interval; slower sections are read inside the
+            # poll when they are due.
+            update_interval=timedelta(seconds=intervals_from_options(entry.options)["live"]),
             config_entry=entry,
         )
         self.client = client

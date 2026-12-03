@@ -116,11 +116,17 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
 
 
+def fmt_seconds(seconds: int) -> str:
+    if seconds % 3600 == 0:
+        return f"{seconds // 3600} h"
+    if seconds % 60 == 0 and seconds >= 60:
+        return f"{seconds // 60} min"
+    return f"{seconds} s"
+
+
 def interval(operation: int) -> str:
-    seconds = p.SLOW_OPERATIONS.get(operation)
-    if seconds is None:
-        return "every poll"
-    return f"{seconds // 60} min"
+    section = p.SECTION_OF[operation]
+    return f"{section} ({fmt_seconds(p.DEFAULT_INTERVALS[section])})"
 
 
 def render() -> str:
@@ -181,10 +187,27 @@ def render() -> str:
         "",
         "## Polling",
         "",
-        "One poll (default 30 s, configurable 10–600 s) reads 2148, 2149, 2151, 2153,",
-        "1079, 2137 and 2140 one after another. Settings pages are read every 10",
-        "minutes, the monthly history every hour. Optional operations that the",
-        "gateway rejects leave only their entities unavailable.",
+        "The **Read** column names the polling section and its default interval.",
+        "Each interval can be changed under *Settings → Devices & services →",
+        "Ecoforest ecoAIR → Configure*; saving reloads the integration.",
+        "",
+        "| Section | Options key | Operations | Default | Range |",
+        "|---|---|---|---|---|",
+        *[
+            f"| {name} | `{'scan_interval' if name == 'live' else 'interval_' + name}` | "
+            + ", ".join(str(op) for op in ops)
+            + f" | {fmt_seconds(seconds)} | {'10–600 s' if name == 'live' else '10–86400 s'} |"
+            for name, (ops, seconds) in p.POLL_SECTIONS.items()
+        ],
+        "",
+        "The live interval sets the poll rate; at each poll the live pages are read,",
+        "plus every other section whose interval has passed. The effective interval",
+        "of a section is therefore a multiple of the live interval (live 30 s,",
+        "settings 45 s → read every 60 s). Requests go out one after another.",
+        "",
+        "If the gateway rejects a section, it is retried at the next poll. Its",
+        "entities keep their last values for up to three of its intervals and then",
+        "become unavailable. Only a failure of the live section fails the update.",
         "",
     ]
     return "\n".join(lines)

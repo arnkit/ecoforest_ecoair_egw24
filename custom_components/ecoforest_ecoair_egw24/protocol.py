@@ -63,22 +63,33 @@ READ_OPERATIONS = frozenset(
     }
 )
 
-#: Operations whose failure must not fail the whole update (not every
-#: firmware populates them).
-#: Settings pages and the monthly history change rarely: read them less often.
-SLOW_OPERATIONS: dict[int, int] = {  # operation -> seconds between reads
-    OP_SETTINGS_HEATING_CURVE: 600,
-    OP_SETTINGS_HEATING: 600,
-    OP_SETTINGS_SCHEDULE: 600,
-    OP_SETTINGS_SYSTEM: 600,
-    OP_YEAR_DHW_HEATING: 3600,
-    OP_YEAR_ELECTRIC: 3600,
-    OP_YEAR_PUMPS: 3600,
+#: Polling sections: name -> (operations, default seconds between reads).
+#: "live" is read at every poll and sets the poll rate; a section with a longer
+#: interval is read at the first poll after its interval has passed, so its
+#: effective interval is a multiple of the live interval. All intervals can be
+#: changed in the integration options.
+POLL_SECTIONS: dict[str, tuple[tuple[int, ...], int]] = {
+    "live": ((OP_INSTALLER_GENERAL, OP_INSTALLER_ENERGY, OP_INSTALLER_SETPOINTS), 30),
+    "alarms": ((OP_ALARMS,), 30),
+    "compressor": ((OP_INSTALLER_COMPRESSOR,), 60),
+    "energy": ((OP_ENERGY_TODAY, OP_ENERGY_MONTH), 60),
+    "settings": (
+        (OP_SETTINGS_HEATING_CURVE, OP_SETTINGS_HEATING, OP_SETTINGS_SCHEDULE, OP_SETTINGS_SYSTEM),
+        600,
+    ),
+    "history": ((OP_YEAR_DHW_HEATING, OP_YEAR_ELECTRIC, OP_YEAR_PUMPS), 3600),
 }
+LIVE_SECTION = "live"
+DEFAULT_INTERVALS: dict[str, int] = {name: seconds for name, (_, seconds) in POLL_SECTIONS.items()}
+SECTION_OF: dict[int, str] = {op: name for name, (ops, _) in POLL_SECTIONS.items() for op in ops}
+POLL_OPERATIONS: tuple[int, ...] = tuple(SECTION_OF)
 
-OPTIONAL_OPERATIONS = frozenset(
-    {OP_INSTALLER_COMPRESSOR, OP_ALARMS, OP_ENERGY_TODAY, OP_ENERGY_MONTH, *SLOW_OPERATIONS}
-)
+#: Operations whose failure must not fail the whole update (not every
+#: firmware populates them): everything outside the live section.
+OPTIONAL_OPERATIONS = frozenset(op for op, name in SECTION_OF.items() if name != LIVE_SECTION)
+
+#: Tolerance for timer jitter when checking whether a section is due.
+_DUE_SLACK = 1.0
 
 #: Pseudo block carrying the current calendar month (1-12) for the history sensors.
 CONTEXT_MONTH = 0
@@ -546,15 +557,6 @@ BINARY_SENSORS: dict[str, SensorDef] = {
     "night_mode": SensorDef(OP_SETTINGS_SCHEDULE, _setting(2109, "EHN", _flag), "binary"),
 }
 
-POLL_OPERATIONS = (
-    OP_INSTALLER_GENERAL,
-    OP_INSTALLER_ENERGY,
-    OP_INSTALLER_SETPOINTS,
-    OP_INSTALLER_COMPRESSOR,
-    OP_ALARMS,
-    OP_ENERGY_TODAY,
-    OP_ENERGY_MONTH,
-)
 
 
 @dataclass
@@ -576,13 +578,16 @@ class EasynetClient:
         username: str,
         password: str,
         timeout: float = 10.0,
+        intervals: dict[str, int] | None = None,
     ) -> None:
         self._client = client
         self._url = host.rstrip("/") + CGI_PATH
         self._auth = httpx.BasicAuth(username, password)
         self._timeout = timeout
         self._lock = asyncio.Lock()
-        self._slow_cache: dict[int, tuple[float, list[Field]]] = {}
+        self._intervals = {**DEFAULT_INTERVALS, **(intervals or {})}
+        # Last successful read per operation (outside the live section).
+        self._cache: dict[int, tuple[float, list[Field]]] = {}
 
     async def read(self, operation: int) -> list[Field]:
         """Send one read operation and parse its response."""
@@ -614,17 +619,29 @@ class EasynetClient:
             await asyncio.sleep(1.0)
             return await self.read(operation)
 
+    def _due(self, now: float) -> list[int]:
+        """Operations to read at this poll: live always, others when their interval passed.
+
+        A failed read is not cached, so it is retried at the next poll.
+        """
+        due = []
+        for operation, section in SECTION_OF.items():
+            cached = self._cache.get(operation)
+            if (
+                section == LIVE_SECTION
+                or cached is None
+                or now - cached[0] + _DUE_SLACK >= self._intervals[section]
+            ):
+                due.append(operation)
+        return due
+
     async def snapshot(self) -> Snapshot:
         """Read all page operations and decode every sensor."""
         async with self._lock:
             blocks: dict[int, list[Field]] = {}
             failed: list[int] = []
             now = time.monotonic()
-            due_slow = [
-                op for op, interval in SLOW_OPERATIONS.items()
-                if op not in self._slow_cache or now - self._slow_cache[op][0] >= interval
-            ]
-            for operation in (*POLL_OPERATIONS, *due_slow):
+            for operation in self._due(now):
                 try:
                     blocks[operation] = await self._read_retry(operation)
                 except EcoforestAuthError:
@@ -635,11 +652,14 @@ class EasynetClient:
                     _LOGGER.debug("Optional %s", err)
                     failed.append(operation)
                 else:
-                    if operation in SLOW_OPERATIONS:
-                        self._slow_cache[operation] = (now, blocks[operation])
+                    if operation in OPTIONAL_OPERATIONS:
+                        self._cache[operation] = (now, blocks[operation])
                 await asyncio.sleep(0.1)
-            for operation, (_, fields) in self._slow_cache.items():
-                blocks.setdefault(operation, fields)
+            # Sections not due this time keep their last values; values older
+            # than three intervals (repeated failures) are dropped.
+            for operation, (read_at, fields) in self._cache.items():
+                if now - read_at <= 3 * self._intervals[SECTION_OF[operation]]:
+                    blocks.setdefault(operation, fields)
             blocks[CONTEXT_MONTH] = [Field(None, str(datetime.now().month))]
 
         values = {name: sensor.decode(blocks) for name, sensor in {**SENSORS, **BINARY_SENSORS}.items()}

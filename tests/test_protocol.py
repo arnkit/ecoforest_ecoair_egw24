@@ -4,6 +4,7 @@ import asyncio
 import json
 import pathlib
 import sys
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -133,8 +134,9 @@ def test_snapshot_tolerates_missing_optional_blocks_and_retries():
             return await client.snapshot()
 
     snap = asyncio.run(run())
+    slow = {*p.POLL_SECTIONS["settings"][0], *p.POLL_SECTIONS["history"][0]}
     assert snap.failed_operations[:3] == [2153, 2137, 2140]
-    assert set(snap.failed_operations[3:]) == set(p.SLOW_OPERATIONS)
+    assert set(snap.failed_operations[3:]) == slow
     assert snap.values["energy_electric_today"] is None
     assert snap.values["outdoor_temperature"] == 25.8
     assert calls.count(2137) == 2  # one retry
@@ -278,6 +280,70 @@ def test_pumps_counted_when_controller_says_so():
     blocks = _ecoair_in(12)
     fields = list(blocks[2149]); fields[31] = p.Field(None, "0001"); blocks[2149] = fields
     assert p.SENSORS["spf_last_month"].decode(blocks) == round(2609.5 / (688.1 + 68.9), 2)
+
+
+def _fixture_handler(calls):
+    data = json.loads((pathlib.Path(__file__).parent / "fixtures" / "ecoair_egw24_v01_12.json").read_text())["responses"]
+
+    def handler(request):
+        op = int(request.content.decode().split("=")[1])
+        calls.append(op)
+        return httpx.Response(200, text=data[str(op)])
+
+    return handler
+
+
+def test_section_intervals_are_configurable(monkeypatch):
+    calls = []
+    clock = [1000.0]
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(_fixture_handler(calls))) as http:
+            p.asyncio.sleep = _no_sleep
+            client = p.EasynetClient(
+                http, "https://gw:8000", "sn", "pw", intervals={"alarms": 120, "settings": 60}
+            )
+            for _ in range(5):  # polls at 0, 30, 60, 90, 120 s
+                snap = await client.snapshot()
+                clock[0] += 30.0
+            return snap
+
+    monkeypatch.setattr(p, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    snap = asyncio.run(run())
+    assert calls.count(2148) == 5
+    assert calls.count(1079) == 2      # 0 and 120 s
+    assert calls.count(2107) == 3      # 0, 60, 120 s
+    assert calls.count(2153) == 3      # default 60 s
+    assert calls.count(2141) == 1      # default 1 h
+    assert snap.values["heating_cutoff_temperature"] == 21.0
+
+
+def test_stale_section_values_expire(monkeypatch):
+    calls, clock = [], [0.0]
+    fail = {"on": False}
+    inner = _fixture_handler(calls)
+
+    def handler(request):
+        if fail["on"] and request.content.decode().endswith("=1079"):
+            return httpx.Response(200, text="error_1079=-4\n-4")
+        return inner(request)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            p.asyncio.sleep = _no_sleep
+            client = p.EasynetClient(http, "https://gw:8000", "sn", "pw")
+            await client.snapshot()
+            fail["on"] = True
+            clock[0] = 60.0
+            kept = await client.snapshot()
+            clock[0] = 120.0
+            dropped = await client.snapshot()
+            return kept, dropped
+
+    monkeypatch.setattr(p, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    kept, dropped = asyncio.run(run())
+    assert 1079 in kept.raw and 1079 in kept.failed_operations
+    assert 1079 not in dropped.raw
 
 
 def test_slow_operations_are_cached():

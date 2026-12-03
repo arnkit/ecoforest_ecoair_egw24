@@ -30,15 +30,16 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNA
 from . import build_client
 from .const import (
     CONF_PROTOCOL,
-    CONF_SCAN_INTERVAL,
     DEFAULT_PORT,
     DEFAULT_PROTOCOL,
-    DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MANUFACTURER,
     MAX_SCAN_INTERVAL,
+    MAX_SECTION_INTERVAL,
     MIN_SCAN_INTERVAL,
     MODEL,
+    intervals_from_options,
+    option_key,
 )
 from .protocol import OP_INSTALLER_GENERAL, EcoforestAuthError, EcoforestConnectionError
 from .url import valid_host
@@ -101,25 +102,24 @@ class EcoforestEgw24ConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class EcoforestOptionsFlow(OptionsFlowWithReload):
-    """Polling interval. Saving reloads the entry, so the new value applies at once."""
+    """Polling interval per section. Saving reloads the entry, so new values apply at once."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(
-                data={CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL])}
+                data={key: int(value) for key, value in user_input.items()}
             )
-        current = self.config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_SCAN_INTERVAL, default=current): NumberSelector(
-                    NumberSelectorConfig(
-                        min=MIN_SCAN_INTERVAL,
-                        max=MAX_SCAN_INTERVAL,
-                        step=1,
-                        unit_of_measurement="s",
-                        mode=NumberSelectorMode.BOX,
-                    )
-                ),
-            }
-        )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        current = intervals_from_options(self.config_entry.options)
+        fields = {}
+        for section, seconds in current.items():
+            maximum = MAX_SCAN_INTERVAL if section == "live" else MAX_SECTION_INTERVAL
+            fields[vol.Required(option_key(section), default=seconds)] = NumberSelector(
+                NumberSelectorConfig(
+                    min=MIN_SCAN_INTERVAL,
+                    max=maximum,
+                    step=1,
+                    unit_of_measurement="s",
+                    mode=NumberSelectorMode.BOX,
+                )
+            )
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))

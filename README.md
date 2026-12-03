@@ -48,16 +48,30 @@ Requires Home Assistant 2025.8 or newer.
 The integration ships its own icon (`brand/`), shown from Home Assistant
 2026.3 on. It is a generic heat-pump drawing, not the Ecoforest logo.
 
-## Polling interval
+## Polling intervals
 
-Default 30 s. Change it under *Settings → Devices & services → Ecoforest ecoAIR
-→ Configure* (10–600 s); the integration reloads and applies it at once.
-One poll is seven sequential requests to the gateway, which also serves the
-Ecoforest cloud and app. Very short intervals can make it answer with errors.
+The gateway pages are read in sections, each with its own interval. Change
+them under *Settings → Devices & services → Ecoforest ecoAIR → Configure*;
+the integration reloads and applies them at once.
+
+| Section | Pages | Default |
+|---|---|---|
+| Live values | 2148, 2149, 2151 | 30 s (10–600 s) |
+| Alarms | 1079 | 30 s |
+| Compressor counters | 2153 | 60 s |
+| Energy today / this month | 2137, 2140 | 60 s |
+| Settings | 2107–2110 | 10 min |
+| Monthly history | 2141, 2143, 2154 | 1 h |
+
+The live interval sets the poll rate; every other section is read at the
+first poll after its interval has passed, so its effective interval is a
+multiple of the live interval. Requests go out one at a time; the gateway
+also serves the Ecoforest cloud and app, and very short intervals can make
+it answer with errors. Details: [docs/entities.md](docs/entities.md#polling).
 
 ## What it reads
 
-At each poll, one request at a time:
+One request at a time, each page in its polling section:
 
 | Operation | Web UI page | Used for |
 |---|---|---|
@@ -66,8 +80,8 @@ At each poll, one request at a time:
 | 2151 | Installer → information | heating/buffer setpoints, buffer and DHW temperatures, DHW setpoint, recirculation |
 | 2153 | Installer → information | compressor hours, starts, starts per hour, inverter temperature, evaporator ΔT, frost level – optional |
 | 1079 | alarms | current alarm code (`N` = none) – optional |
-| 2107 / 2108 / 2109 / 2110 | settings pages (every 10 min) | heating cutoff and heating curve, heating enabled, night mode (on, start/end, compressor/fan limit), heat pump state and program – optional |
-| 2141 / 2143 / 2154 | monthly history (hourly) | heating, electric and circulation-pump energy per month → last month, last 12 months, SPF – optional |
+| 2107 / 2108 / 2109 / 2110 | settings pages | heating cutoff and heating curve, heating enabled, night mode (on, start/end, compressor/fan limit), heat pump state and program – optional |
+| 2141 / 2143 / 2154 | monthly history | heating, electric and circulation-pump energy per month → last month, last 12 months, SPF – optional |
 | 2137 / 2140 | energy | today / month-to-date energy (heating, electric, circulation pumps, backup heater), SPF this month – optional |
 
 Field positions and scaling come from the gateway's own web UI script

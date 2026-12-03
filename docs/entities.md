@@ -19,74 +19,74 @@ is the line `X=…`. Values are 16-bit hex words.
 
 | Entity ID | Name | Source | Field | Decoding | Read | Verified |
 |---|---|---|---|---|---|---|
-| `sensor.ecoforest_ecoair_primary_circuit_pressure_pcc` | Primary circuit pressure (PCC) | 2148 – Installer → information (general) | index 18 (PCC) | ÷ 10 bar | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_primary_pump_regulation_outdoor_unit` | Primary pump regulation (outdoor unit) | 2148 – Installer → information (general) | index 16 (BC) | ÷ 10 % — outdoor unit pump | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_primary_return_temperature_trc` | Primary return temperature (TRC) | 2148 – Installer → information (general) | index 19 (TRC) | signed ÷ 10 °C — primary circuit, outdoor unit inlet | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_primary_supply_temperature_tic` | Primary supply temperature (TIC) | 2148 – Installer → information (general) | index 22 (TIC) | signed ÷ 10 °C — primary circuit, outdoor unit outlet | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_fan_speed` | Fan speed | 2148 – Installer → information (general) | index 30 (RVEA) | ÷ 10 % | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_operating_mode` | Operating mode | 2148 – Installer → information (general) | index 25 / 26 / 29 | production flags DHW / heating / pool: 0 off, 1 heating, 2 screed drying, 4 defrost (any = 4 → defrost) | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_outdoor_temperature` | Outdoor temperature | 2148 – Installer → information (general) | index 21 | signed ÷ 10 °C | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_compressor_load` | Compressor load | 2149 – Installer → information (energy / refrigerant) | index 23 | ÷ 10 % | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_compressor_speed` | Compressor speed | 2149 – Installer → information (energy / refrigerant) | index 24 | rpm | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_condensing_temperature` | Condensing temperature | 2149 – Installer → information (energy / refrigerant) | index 27 | signed ÷ 10 °C | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_cooling_power` | Cooling power | 2149 – Installer → information (energy / refrigerant) | index 2, unit index 0 | as heating power | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_cop` | COP | 2149 – Installer → information (energy / refrigerant) | derived | heating power ÷ electric power; empty when no heating output | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_discharge_pressure` | Discharge pressure | 2149 – Installer → information (energy / refrigerant) | index 20 (PDC) | ÷ 10 bar | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_discharge_temperature` | Discharge temperature | 2149 – Installer → information (energy / refrigerant) | index 25 (TDC) | signed ÷ 10 °C | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_electric_power` | Electric power | 2149 – Installer → information (energy / refrigerant) | index 3 (+ index 30 if index 31 = 1) | as heating power; pumps added when the controller counts them | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_evaporation_temperature` | Evaporation temperature | 2149 – Installer → information (energy / refrigerant) | index 28 | signed ÷ 10 °C | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_expansion_valve_opening` | Expansion valve opening | 2149 – Installer → information (energy / refrigerant) | index 22 | % | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_heating_power` | Heating power | 2149 – Installer → information (energy / refrigerant) | index 1, unit index 0 | raw × unit (index 0 ÷ 10: 1 = W, 2 = 0.1 kW, 3 = 0.1 MW) → W | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_suction_pressure` | Suction pressure | 2149 – Installer → information (energy / refrigerant) | index 19 (PAC) | ÷ 10 bar | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_suction_temperature` | Suction temperature | 2149 – Installer → information (energy / refrigerant) | index 21 (TAC) | signed ÷ 10 °C | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_superheat` | Superheat | 2149 – Installer → information (energy / refrigerant) | index 26 | signed ÷ 10 K | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_buffer_tank_setpoint_heating` | Buffer tank setpoint (heating) | 2151 – Installer → information (setpoints / tanks) | index 21 | signed ÷ 10 °C | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_buffer_tank_temperature_heating` | Buffer tank temperature (heating) | 2151 – Installer → information (setpoints / tanks) | index 20 | signed ÷ 10 °C (buffer probe AI3) | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_dhw_setpoint` | DHW setpoint | 2151 – Installer → information (setpoints / tanks) | index 26 | signed ÷ 10 °C; ≤ −90 → unavailable | every poll | – not on test unit |
-| `sensor.ecoforest_ecoair_dhw_tank_temperature` | DHW tank temperature | 2151 – Installer → information (setpoints / tanks) | index 28 | signed ÷ 10 °C; ≤ −90 → unavailable | every poll | – not on test unit |
-| `sensor.ecoforest_ecoair_heating_setpoint_dg1` | Heating setpoint DG1 | 2151 – Installer → information (setpoints / tanks) | index 0 | signed ÷ 10 °C — flow setpoint from the heating curve | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_compressor_hours` | Compressor hours | 2153 – Installer → information (compressor / defrost) | index 27 (high) / 28 (low) | high × 1000 + low | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_compressor_starts` | Compressor starts | 2153 – Installer → information (compressor / defrost) | index 2 (high) / 3 (low) | high × 10000 + low | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_compressor_starts_per_hour` | Compressor starts per hour | 2153 – Installer → information (compressor / defrost) | index 1 / 0 | index 1 + index 0 ÷ 1000 | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_evaporator_delta_t` | Evaporator delta T | 2153 – Installer → information (compressor / defrost) | index 5 | ÷ 10 K (EasyNet: DT Wärmetauscher) | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_frost_level` | Frost level | 2153 – Installer → information (compressor / defrost) | index 6 | ÷ 10 % | every poll | ◻️ web UI script |
-| `sensor.ecoforest_ecoair_inverter_temperature` | Inverter temperature | 2153 – Installer → information (compressor / defrost) | index 4 | °C | every poll | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_alarm` | Alarm | 1079 – Alarms | key get_alarmas | alarm code, N = none | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_electric_energy_today` | Electric energy today | 2137 – Energy today | key DE, unit DAU | ÷ 10 × unit (DAU ÷ 10: 1 = Wh, 2 = kWh, 3 = MWh) → kWh | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_backup_heater_energy_today` | Backup heater energy today | 2137 – Energy today | key DBEH, unit DAAB | as above | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_heating_energy_today` | Heating energy today | 2137 – Energy today | key DH, unit DAU | as above | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_circulation_pump_energy_today` | Circulation pump energy today | 2137 – Energy today | key DCI, unit DAU | as above | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_electric_energy_this_month` | Electric energy this month | 2140 – Energy this month | key ME, unit MAU | as above | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_backup_heater_energy_this_month` | Backup heater energy this month | 2140 – Energy this month | key MBEH, unit MAAB | as above | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_heating_energy_this_month` | Heating energy this month | 2140 – Energy this month | key MH, unit MAU | as above | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_circulation_pump_energy_this_month` | Circulation pump energy this month | 2140 – Energy this month | key MCI, unit MAU | as above | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_spf_this_month` | SPF this month | 2140 – Energy this month | derived (MH, ME, MCI) | MH ÷ ME (+ MCI if op 2149 index 31 = 1) | every poll | ☑️ capture |
-| `sensor.ecoforest_ecoair_heating_curve_design_outdoor_temperature` | Heating curve design outdoor temperature | 2107 – Settings → heating (curve) | key TDE | signed ÷ 10 °C | 10 min | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_heating_curve_design_supply_temperature` | Heating curve design supply temperature | 2107 – Settings → heating (curve) | key TIDE | signed ÷ 10 °C | 10 min | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_heating_curve_room_temperature` | Heating curve room temperature | 2107 – Settings → heating (curve) | key TDI | signed ÷ 10 °C — base point (room = supply) | 10 min | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_heating_cutoff_temperature` | Heating cutoff temperature | 2107 – Settings → heating (curve) | key TCC | signed ÷ 10 °C | 10 min | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_night_mode_compressor_limit` | Night mode compressor limit | 2109 – Settings → scheduling (night mode) | key PMHN | ÷ 10 % | 10 min | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_night_mode_end` | Night mode end | 2109 – Settings → scheduling (night mode) | keys HHNE / MHNE | hh:mm | 10 min | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_night_mode_fan_limit` | Night mode fan limit | 2109 – Settings → scheduling (night mode) | key FMPNT | ÷ 10 % | 10 min | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_night_mode_start` | Night mode start | 2109 – Settings → scheduling (night mode) | keys HHNS / MHNS | hh:mm | 10 min | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_heat_pump_state` | Heat pump state | 2110 – Settings → system | key KO | 0 off, 1 on, 2 emergency | 10 min | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_program` | Program | 2110 – Settings → system | key OPK | 0 winter, 1 summer, 2 auto, 3 combined, 4 remote | 10 min | ✅ EasyNet UI |
-| `sensor.ecoforest_ecoair_heating_energy_last_12_months` | Heating energy last 12 months | 2141 – History → heating / DHW per month | all <MON>H + MH (op 2140) | 11 completed months + running month | 60 min | ☑️ capture |
-| `sensor.ecoforest_ecoair_heating_energy_last_month` | Heating energy last month | 2141 – History → heating / DHW per month | key <MON>H, unit MAU | slot of the previous calendar month | 60 min | ☑️ capture |
-| `sensor.ecoforest_ecoair_electric_energy_last_12_months` | Electric energy last 12 months | 2143 – History → electric per month | all <MON>E + ME (op 2140) | 11 completed months + running month | 60 min | ☑️ capture |
-| `sensor.ecoforest_ecoair_electric_energy_last_month` | Electric energy last month | 2143 – History → electric per month | key <MON>E, unit MAU of op 2141 | slot of the previous calendar month | 60 min | ☑️ capture |
-| `sensor.ecoforest_ecoair_spf_last_12_months` | SPF last 12 months | 2143 – History → electric per month | derived | heating ÷ electric (+ pumps if counted) over 12 months | 60 min | ☑️ capture |
-| `sensor.ecoforest_ecoair_spf_last_month` | SPF last month | 2143 – History → electric per month | derived | heating ÷ electric (+ pumps if counted) | 60 min | ☑️ capture |
-| `sensor.ecoforest_ecoair_circulation_pump_energy_last_month` | Circulation pump energy last month | 2154 – History → circulation pumps per month | index 0–11 (Jan–Dec), unit MAU of op 2141 | slot of the previous calendar month | 60 min | ☑️ capture |
+| `sensor.ecoforest_ecoair_primary_circuit_pressure_pcc` | Primary circuit pressure (PCC) | 2148 – Installer → information (general) | index 18 (PCC) | ÷ 10 bar | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_primary_pump_regulation_outdoor_unit` | Primary pump regulation (outdoor unit) | 2148 – Installer → information (general) | index 16 (BC) | ÷ 10 % — outdoor unit pump | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_primary_return_temperature_trc` | Primary return temperature (TRC) | 2148 – Installer → information (general) | index 19 (TRC) | signed ÷ 10 °C — primary circuit, outdoor unit inlet | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_primary_supply_temperature_tic` | Primary supply temperature (TIC) | 2148 – Installer → information (general) | index 22 (TIC) | signed ÷ 10 °C — primary circuit, outdoor unit outlet | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_fan_speed` | Fan speed | 2148 – Installer → information (general) | index 30 (RVEA) | ÷ 10 % | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_operating_mode` | Operating mode | 2148 – Installer → information (general) | index 25 / 26 / 29 | production flags DHW / heating / pool: 0 off, 1 heating, 2 screed drying, 4 defrost (any = 4 → defrost) | live (30 s) | ☑️ capture |
+| `sensor.ecoforest_ecoair_outdoor_temperature` | Outdoor temperature | 2148 – Installer → information (general) | index 21 | signed ÷ 10 °C | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_compressor_load` | Compressor load | 2149 – Installer → information (energy / refrigerant) | index 23 | ÷ 10 % | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_compressor_speed` | Compressor speed | 2149 – Installer → information (energy / refrigerant) | index 24 | rpm | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_condensing_temperature` | Condensing temperature | 2149 – Installer → information (energy / refrigerant) | index 27 | signed ÷ 10 °C | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_cooling_power` | Cooling power | 2149 – Installer → information (energy / refrigerant) | index 2, unit index 0 | as heating power | live (30 s) | ☑️ capture |
+| `sensor.ecoforest_ecoair_cop` | COP | 2149 – Installer → information (energy / refrigerant) | derived | heating power ÷ electric power; empty when no heating output | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_discharge_pressure` | Discharge pressure | 2149 – Installer → information (energy / refrigerant) | index 20 (PDC) | ÷ 10 bar | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_discharge_temperature` | Discharge temperature | 2149 – Installer → information (energy / refrigerant) | index 25 (TDC) | signed ÷ 10 °C | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_electric_power` | Electric power | 2149 – Installer → information (energy / refrigerant) | index 3 (+ index 30 if index 31 = 1) | as heating power; pumps added when the controller counts them | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_evaporation_temperature` | Evaporation temperature | 2149 – Installer → information (energy / refrigerant) | index 28 | signed ÷ 10 °C | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_expansion_valve_opening` | Expansion valve opening | 2149 – Installer → information (energy / refrigerant) | index 22 | % | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_heating_power` | Heating power | 2149 – Installer → information (energy / refrigerant) | index 1, unit index 0 | raw × unit (index 0 ÷ 10: 1 = W, 2 = 0.1 kW, 3 = 0.1 MW) → W | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_suction_pressure` | Suction pressure | 2149 – Installer → information (energy / refrigerant) | index 19 (PAC) | ÷ 10 bar | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_suction_temperature` | Suction temperature | 2149 – Installer → information (energy / refrigerant) | index 21 (TAC) | signed ÷ 10 °C | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_superheat` | Superheat | 2149 – Installer → information (energy / refrigerant) | index 26 | signed ÷ 10 K | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_buffer_tank_setpoint_heating` | Buffer tank setpoint (heating) | 2151 – Installer → information (setpoints / tanks) | index 21 | signed ÷ 10 °C | live (30 s) | ☑️ capture |
+| `sensor.ecoforest_ecoair_buffer_tank_temperature_heating` | Buffer tank temperature (heating) | 2151 – Installer → information (setpoints / tanks) | index 20 | signed ÷ 10 °C (buffer probe AI3) | live (30 s) | ☑️ capture |
+| `sensor.ecoforest_ecoair_dhw_setpoint` | DHW setpoint | 2151 – Installer → information (setpoints / tanks) | index 26 | signed ÷ 10 °C; ≤ −90 → unavailable | live (30 s) | – not on test unit |
+| `sensor.ecoforest_ecoair_dhw_tank_temperature` | DHW tank temperature | 2151 – Installer → information (setpoints / tanks) | index 28 | signed ÷ 10 °C; ≤ −90 → unavailable | live (30 s) | – not on test unit |
+| `sensor.ecoforest_ecoair_heating_setpoint_dg1` | Heating setpoint DG1 | 2151 – Installer → information (setpoints / tanks) | index 0 | signed ÷ 10 °C — flow setpoint from the heating curve | live (30 s) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_compressor_hours` | Compressor hours | 2153 – Installer → information (compressor / defrost) | index 27 (high) / 28 (low) | high × 1000 + low | compressor (1 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_compressor_starts` | Compressor starts | 2153 – Installer → information (compressor / defrost) | index 2 (high) / 3 (low) | high × 10000 + low | compressor (1 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_compressor_starts_per_hour` | Compressor starts per hour | 2153 – Installer → information (compressor / defrost) | index 1 / 0 | index 1 + index 0 ÷ 1000 | compressor (1 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_evaporator_delta_t` | Evaporator delta T | 2153 – Installer → information (compressor / defrost) | index 5 | ÷ 10 K (EasyNet: DT Wärmetauscher) | compressor (1 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_frost_level` | Frost level | 2153 – Installer → information (compressor / defrost) | index 6 | ÷ 10 % | compressor (1 min) | ◻️ web UI script |
+| `sensor.ecoforest_ecoair_inverter_temperature` | Inverter temperature | 2153 – Installer → information (compressor / defrost) | index 4 | °C | compressor (1 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_alarm` | Alarm | 1079 – Alarms | key get_alarmas | alarm code, N = none | alarms (30 s) | ☑️ capture |
+| `sensor.ecoforest_ecoair_electric_energy_today` | Electric energy today | 2137 – Energy today | key DE, unit DAU | ÷ 10 × unit (DAU ÷ 10: 1 = Wh, 2 = kWh, 3 = MWh) → kWh | energy (1 min) | ☑️ capture |
+| `sensor.ecoforest_ecoair_backup_heater_energy_today` | Backup heater energy today | 2137 – Energy today | key DBEH, unit DAAB | as above | energy (1 min) | ☑️ capture |
+| `sensor.ecoforest_ecoair_heating_energy_today` | Heating energy today | 2137 – Energy today | key DH, unit DAU | as above | energy (1 min) | ☑️ capture |
+| `sensor.ecoforest_ecoair_circulation_pump_energy_today` | Circulation pump energy today | 2137 – Energy today | key DCI, unit DAU | as above | energy (1 min) | ☑️ capture |
+| `sensor.ecoforest_ecoair_electric_energy_this_month` | Electric energy this month | 2140 – Energy this month | key ME, unit MAU | as above | energy (1 min) | ☑️ capture |
+| `sensor.ecoforest_ecoair_backup_heater_energy_this_month` | Backup heater energy this month | 2140 – Energy this month | key MBEH, unit MAAB | as above | energy (1 min) | ☑️ capture |
+| `sensor.ecoforest_ecoair_heating_energy_this_month` | Heating energy this month | 2140 – Energy this month | key MH, unit MAU | as above | energy (1 min) | ☑️ capture |
+| `sensor.ecoforest_ecoair_circulation_pump_energy_this_month` | Circulation pump energy this month | 2140 – Energy this month | key MCI, unit MAU | as above | energy (1 min) | ☑️ capture |
+| `sensor.ecoforest_ecoair_spf_this_month` | SPF this month | 2140 – Energy this month | derived (MH, ME, MCI) | MH ÷ ME (+ MCI if op 2149 index 31 = 1) | energy (1 min) | ☑️ capture |
+| `sensor.ecoforest_ecoair_heating_curve_design_outdoor_temperature` | Heating curve design outdoor temperature | 2107 – Settings → heating (curve) | key TDE | signed ÷ 10 °C | settings (10 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_heating_curve_design_supply_temperature` | Heating curve design supply temperature | 2107 – Settings → heating (curve) | key TIDE | signed ÷ 10 °C | settings (10 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_heating_curve_room_temperature` | Heating curve room temperature | 2107 – Settings → heating (curve) | key TDI | signed ÷ 10 °C — base point (room = supply) | settings (10 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_heating_cutoff_temperature` | Heating cutoff temperature | 2107 – Settings → heating (curve) | key TCC | signed ÷ 10 °C | settings (10 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_night_mode_compressor_limit` | Night mode compressor limit | 2109 – Settings → scheduling (night mode) | key PMHN | ÷ 10 % | settings (10 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_night_mode_end` | Night mode end | 2109 – Settings → scheduling (night mode) | keys HHNE / MHNE | hh:mm | settings (10 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_night_mode_fan_limit` | Night mode fan limit | 2109 – Settings → scheduling (night mode) | key FMPNT | ÷ 10 % | settings (10 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_night_mode_start` | Night mode start | 2109 – Settings → scheduling (night mode) | keys HHNS / MHNS | hh:mm | settings (10 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_heat_pump_state` | Heat pump state | 2110 – Settings → system | key KO | 0 off, 1 on, 2 emergency | settings (10 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_program` | Program | 2110 – Settings → system | key OPK | 0 winter, 1 summer, 2 auto, 3 combined, 4 remote | settings (10 min) | ✅ EasyNet UI |
+| `sensor.ecoforest_ecoair_heating_energy_last_12_months` | Heating energy last 12 months | 2141 – History → heating / DHW per month | all <MON>H + MH (op 2140) | 11 completed months + running month | history (1 h) | ☑️ capture |
+| `sensor.ecoforest_ecoair_heating_energy_last_month` | Heating energy last month | 2141 – History → heating / DHW per month | key <MON>H, unit MAU | slot of the previous calendar month | history (1 h) | ☑️ capture |
+| `sensor.ecoforest_ecoair_electric_energy_last_12_months` | Electric energy last 12 months | 2143 – History → electric per month | all <MON>E + ME (op 2140) | 11 completed months + running month | history (1 h) | ☑️ capture |
+| `sensor.ecoforest_ecoair_electric_energy_last_month` | Electric energy last month | 2143 – History → electric per month | key <MON>E, unit MAU of op 2141 | slot of the previous calendar month | history (1 h) | ☑️ capture |
+| `sensor.ecoforest_ecoair_spf_last_12_months` | SPF last 12 months | 2143 – History → electric per month | derived | heating ÷ electric (+ pumps if counted) over 12 months | history (1 h) | ☑️ capture |
+| `sensor.ecoforest_ecoair_spf_last_month` | SPF last month | 2143 – History → electric per month | derived | heating ÷ electric (+ pumps if counted) | history (1 h) | ☑️ capture |
+| `sensor.ecoforest_ecoair_circulation_pump_energy_last_month` | Circulation pump energy last month | 2154 – History → circulation pumps per month | index 0–11 (Jan–Dec), unit MAU of op 2141 | slot of the previous calendar month | history (1 h) | ☑️ capture |
 
 ## Binary sensors
 
 | Entity ID | Name | Source | Field | Decoding | Read | Verified |
 |---|---|---|---|---|---|---|
-| `binary_sensor.ecoforest_ecoair_defrost` | Defrost | 2148 – Installer → information (general) | index 25 / 26 / 29 | on when any production flag = 4 (web UI shows its defrost icon) | every poll | ◻️ web UI script |
-| `binary_sensor.ecoforest_ecoair_heating_demand` | Heating demand | 2149 – Installer → information (energy / refrigerant) | index 7 | on when ≠ 0 | every poll | ✅ EasyNet UI |
-| `binary_sensor.ecoforest_ecoair_heating_enabled` | Heating enabled | 2108 – Settings → heating (enable) | key ECU | on when ≠ 0 | 10 min | ✅ EasyNet UI |
-| `binary_sensor.ecoforest_ecoair_night_mode` | Night mode | 2109 – Settings → scheduling (night mode) | key EHN | on when ≠ 0 | 10 min | ✅ EasyNet UI |
+| `binary_sensor.ecoforest_ecoair_defrost` | Defrost | 2148 – Installer → information (general) | index 25 / 26 / 29 | on when any production flag = 4 (web UI shows its defrost icon) | live (30 s) | ◻️ web UI script |
+| `binary_sensor.ecoforest_ecoair_heating_demand` | Heating demand | 2149 – Installer → information (energy / refrigerant) | index 7 | on when ≠ 0 | live (30 s) | ✅ EasyNet UI |
+| `binary_sensor.ecoforest_ecoair_heating_enabled` | Heating enabled | 2108 – Settings → heating (enable) | key ECU | on when ≠ 0 | settings (10 min) | ✅ EasyNet UI |
+| `binary_sensor.ecoforest_ecoair_night_mode` | Night mode | 2109 – Settings → scheduling (night mode) | key EHN | on when ≠ 0 | settings (10 min) | ✅ EasyNet UI |
 
 ## Heating curve
 
@@ -101,7 +101,24 @@ the gateway.
 
 ## Polling
 
-One poll (default 30 s, configurable 10–600 s) reads 2148, 2149, 2151, 2153,
-1079, 2137 and 2140 one after another. Settings pages are read every 10
-minutes, the monthly history every hour. Optional operations that the
-gateway rejects leave only their entities unavailable.
+The **Read** column names the polling section and its default interval.
+Each interval can be changed under *Settings → Devices & services →
+Ecoforest ecoAIR → Configure*; saving reloads the integration.
+
+| Section | Options key | Operations | Default | Range |
+|---|---|---|---|---|
+| live | `scan_interval` | 2148, 2149, 2151 | 30 s | 10–600 s |
+| alarms | `interval_alarms` | 1079 | 30 s | 10–86400 s |
+| compressor | `interval_compressor` | 2153 | 1 min | 10–86400 s |
+| energy | `interval_energy` | 2137, 2140 | 1 min | 10–86400 s |
+| settings | `interval_settings` | 2107, 2108, 2109, 2110 | 10 min | 10–86400 s |
+| history | `interval_history` | 2141, 2143, 2154 | 1 h | 10–86400 s |
+
+The live interval sets the poll rate; at each poll the live pages are read,
+plus every other section whose interval has passed. The effective interval
+of a section is therefore a multiple of the live interval (live 30 s,
+settings 45 s → read every 60 s). Requests go out one after another.
+
+If the gateway rejects a section, it is retried at the next poll. Its
+entities keep their last values for up to three of its intervals and then
+become unavailable. Only a failure of the live section fails the update.
