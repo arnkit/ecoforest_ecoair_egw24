@@ -141,7 +141,7 @@ class SensorDef:
 
     operation: int
     decode: Callable[[dict[int, list[Field]]], Any]
-    kind: str  # temperature | temperature_delta | pressure | power | percent | speed | energy | hours | count | text | measurement
+    kind: str  # temperature | temperature_delta | pressure | power | percent | speed | energy | hours | count | enum | defrost | text | measurement
 
 
 def _pos(operation: int, index: int, conv: Callable[[str], Any] = tenths):
@@ -255,7 +255,40 @@ def _cop(blocks: dict[int, list[Field]]):
     return round(heat / electric, 2)
 
 
+# --- operating mode / defrost (op 2148) ------------------------------------
+# Production mode flags as the web UI (principal.js) reads them:
+# index 25 = DHW, 26 = heating, 29 = pool; 1 = producing, 2 = screed drying
+# (heating) / legionella (DHW), 4 = defrosting. The defrost icon is shown when
+# any of the three is 4.
+_HEATING_MODES = {0: "off", 1: "heating", 2: "screed_drying", 4: "defrost"}
+_MODE_INDEXES = (25, 26, 29)
+
+
+def _mode_flags(blocks: dict[int, list[Field]]) -> list[int] | None:
+    fields = blocks.get(OP_INSTALLER_GENERAL)
+    if fields is None or max(_MODE_INDEXES) >= len(fields):
+        return None
+    return [signed(fields[i].raw) for i in _MODE_INDEXES]
+
+
+def _defrost(blocks: dict[int, list[Field]]) -> bool | None:
+    flags = _mode_flags(blocks)
+    return None if flags is None else 4 in flags
+
+
+def _operating_mode(blocks: dict[int, list[Field]]) -> str | None:
+    flags = _mode_flags(blocks)
+    if flags is None:
+        return None
+    if 4 in flags:
+        return "defrost"
+    return _HEATING_MODES.get(flags[1])
+
+
+OPERATING_MODES = ["off", "heating", "screed_drying", "defrost"]
+
 SENSORS: dict[str, SensorDef] = {
+    "operating_mode": SensorDef(OP_INSTALLER_GENERAL, _operating_mode, "enum"),
     # op 2148 -- general installer page
     "outdoor_temperature": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 21), "temperature"),
     "circuit_supply_temperature": SensorDef(OP_INSTALLER_GENERAL, _pos(2148, 22), "temperature"),
@@ -299,6 +332,10 @@ SENSORS: dict[str, SensorDef] = {
     "energy_heating_today": SensorDef(OP_ENERGY_TODAY, _energy(2137, "DH", "DAU"), "energy"),
     "energy_electric_month": SensorDef(OP_ENERGY_MONTH, _energy(2140, "ME", "MAU"), "energy"),
     "energy_heating_month": SensorDef(OP_ENERGY_MONTH, _energy(2140, "MH", "MAU"), "energy"),
+}
+
+BINARY_SENSORS: dict[str, SensorDef] = {
+    "defrost": SensorDef(OP_INSTALLER_GENERAL, _defrost, "defrost"),
 }
 
 POLL_OPERATIONS = (
@@ -385,5 +422,5 @@ class EasynetClient:
                     failed.append(operation)
                 await asyncio.sleep(0.1)
 
-        values = {name: sensor.decode(blocks) for name, sensor in SENSORS.items()}
+        values = {name: sensor.decode(blocks) for name, sensor in {**SENSORS, **BINARY_SENSORS}.items()}
         return Snapshot(values, blocks, failed)

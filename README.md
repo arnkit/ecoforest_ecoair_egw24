@@ -1,7 +1,7 @@
 # Ecoforest ecoAIR – Easynet EGW24 (read-only)
 
 Home Assistant integration for Ecoforest **ecoAIR** heat pumps behind an
-**Easynet gateway with EGW24 firmware**. Read-only: it creates sensors only;
+**Easynet gateway with EGW24 firmware**. Read-only: it creates sensors and one binary sensor (defrost) only;
 there is no switch, number or button, and the client refuses every operation
 that is not on a fixed read list.
 
@@ -49,7 +49,7 @@ At each poll, one request at a time:
 
 | Operation | Web UI page | Used for |
 |---|---|---|
-| 2148 | Installer → information | outdoor temperature; primary (glycol) circuit of the outdoor unit: supply/return (TIC/TRC), pressure, pump regulation; fan |
+| 2148 | Installer → information | operating mode and defrost (heating/DHW/pool production flag = 4, as the web UI shows the defrost icon); outdoor temperature; primary (glycol) circuit of the outdoor unit: supply/return (TIC/TRC), pressure, pump regulation; fan |
 | 2149 | Installer → information | heating/cooling/electric power, COP, refrigerant circuit (pressures, temperatures, superheat, EEV, compressor) |
 | 2151 | Installer → information | heating/buffer setpoints, buffer and DHW temperatures, DHW setpoint, recirculation |
 | 2153 | Installer → information | compressor hours, starts, starts per hour, inverter temperature, evaporator ΔT, frost level – optional |

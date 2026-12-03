@@ -218,3 +218,15 @@ def test_joined_counters():
               + [p.Field(None, "0000")] * 23 + [p.Field(None, "0002"), p.Field(None, "000F")]}
     assert p.SENSORS["compressor_starts"].decode(blocks) == 10002
     assert p.SENSORS["compressor_hours"].decode(blocks) == 2015
+
+
+def test_operating_mode_and_defrost():
+    blocks = _ecoair()
+    assert p.SENSORS["operating_mode"].decode(blocks) == "heating"  # index 26 = 1 in the capture
+    assert p.BINARY_SENSORS["defrost"].decode(blocks) is False
+    fields = list(blocks[2148])
+    fields[26] = p.Field(None, "0004")  # heating flag = 4 -> defrosting (web UI shows the defrost icon)
+    blocks[2148] = fields
+    assert p.SENSORS["operating_mode"].decode(blocks) == "defrost"
+    assert p.BINARY_SENSORS["defrost"].decode(blocks) is True
+    assert p.SENSORS["operating_mode"].decode({}) is None

@@ -12,8 +12,8 @@ from .coordinator import EcoforestCoordinator
 from .protocol import EasynetClient
 from .url import gateway_url
 
-# Read-only by design: no switch, number or button platform exists.
-PLATFORMS = [Platform.SENSOR]
+# Read-only by design: sensors only, no switch, number or button platform.
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
 
 def build_client(hass: HomeAssistant, data: dict) -> EasynetClient:

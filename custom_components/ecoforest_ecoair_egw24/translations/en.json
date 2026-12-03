@@ -136,6 +136,20 @@
       },
       "frost_level": {
         "name": "Frost level"
+      },
+      "operating_mode": {
+        "name": "Operating mode",
+        "state": {
+          "off": "Off",
+          "heating": "Heating",
+          "screed_drying": "Screed drying",
+          "defrost": "Defrosting"
+        }
+      }
+    },
+    "binary_sensor": {
+      "defrost": {
+        "name": "Defrost"
       }
     }
   },

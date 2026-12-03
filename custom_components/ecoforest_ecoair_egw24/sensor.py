@@ -26,7 +26,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER, MODEL
 from .coordinator import EcoforestCoordinator
-from .protocol import SENSORS
+from .protocol import OPERATING_MODES, SENSORS
 
 M = SensorStateClass.MEASUREMENT
 
@@ -40,6 +40,7 @@ KINDS: dict[str, dict] = {
     "energy": dict(device_class=SensorDeviceClass.ENERGY, native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, state_class=SensorStateClass.TOTAL_INCREASING),
     "measurement": dict(state_class=M),
     "text": dict(),
+    "enum": dict(device_class=SensorDeviceClass.ENUM, options=OPERATING_MODES),
     "hours": dict(device_class=SensorDeviceClass.DURATION, native_unit_of_measurement=UnitOfTime.HOURS, state_class=SensorStateClass.TOTAL_INCREASING),
     "count": dict(state_class=SensorStateClass.TOTAL_INCREASING),
 }
