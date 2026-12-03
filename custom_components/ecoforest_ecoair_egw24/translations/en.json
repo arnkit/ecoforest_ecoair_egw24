@@ -1,0 +1,125 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Easynet EGW24 gateway",
+        "data": {
+          "host": "Gateway URL",
+          "username": "Username (serial number)",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Usually https://<ip>:8000",
+          "password": "First 8 characters of the original WLAN password on the gateway label"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
+      "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]"
+    },
+    "abort": {
+      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "circuit_supply_temperature": {
+        "name": "Circuit supply temperature (TIC)"
+      },
+      "circuit_return_temperature": {
+        "name": "Circuit return temperature (TRC)"
+      },
+      "circuit_pressure": {
+        "name": "Circuit pressure (PCC)"
+      },
+      "circuit_pump_regulation": {
+        "name": "Circuit pump regulation (BC)"
+      },
+      "fan_regulation_rvea": {
+        "name": "Fan regulation (RVEA)"
+      },
+      "fan_regulation_rvau": {
+        "name": "Fan regulation (RVAU)"
+      },
+      "heating_power": {
+        "name": "Heating power"
+      },
+      "cooling_power": {
+        "name": "Cooling power"
+      },
+      "electric_power": {
+        "name": "Electric power"
+      },
+      "cop": {
+        "name": "COP"
+      },
+      "suction_pressure": {
+        "name": "Suction pressure"
+      },
+      "discharge_pressure": {
+        "name": "Discharge pressure"
+      },
+      "suction_temperature": {
+        "name": "Suction temperature"
+      },
+      "expansion_valve_opening": {
+        "name": "Expansion valve opening"
+      },
+      "compressor_load": {
+        "name": "Compressor load"
+      },
+      "compressor_speed": {
+        "name": "Compressor speed"
+      },
+      "discharge_temperature": {
+        "name": "Discharge temperature"
+      },
+      "superheat": {
+        "name": "Superheat"
+      },
+      "condensing_temperature": {
+        "name": "Condensing temperature"
+      },
+      "evaporation_temperature": {
+        "name": "Evaporation temperature"
+      },
+      "heating_setpoint_dg1": {
+        "name": "Heating setpoint DG1"
+      },
+      "buffer_temperature_heating": {
+        "name": "Buffer tank temperature (heating)"
+      },
+      "buffer_setpoint_heating": {
+        "name": "Buffer tank setpoint (heating)"
+      },
+      "dhw_setpoint": {
+        "name": "DHW setpoint"
+      },
+      "dhw_temperature": {
+        "name": "DHW tank temperature"
+      },
+      "dhw_recirculation_temperature": {
+        "name": "DHW recirculation temperature"
+      },
+      "alarm": {
+        "name": "Alarm"
+      },
+      "energy_electric_today": {
+        "name": "Electric energy today"
+      },
+      "energy_heating_today": {
+        "name": "Heating energy today"
+      },
+      "energy_electric_month": {
+        "name": "Electric energy this month"
+      },
+      "energy_heating_month": {
+        "name": "Heating energy this month"
+      }
+    }
+  }
+}

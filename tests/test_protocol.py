@@ -1,0 +1,165 @@
+"""Protocol tests. Run: python -m pytest tests"""
+
+import asyncio
+import pathlib
+import sys
+
+import httpx
+import pytest
+
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1] / "custom_components" / "ecoforest_ecoair_egw24"))
+
+import protocol as p  # noqa: E402
+
+# Real response from an ecoAIR on EGW24_V01.12 (op 2103, DHW page).
+OP2103_ECOAIR = (
+    "error_2103=0\nADS=000A\nAMS=0334\nATSH=02BC\nAO=0032\nAS=01C2\nATH=0000\nAHL=0003\n"
+    "ATSL=028A\nAML=0000\nRO=0014\nRC=01D6\nRH1=0018\nRH2=0018\nRH3=0018\nRH4=0018\n"
+    "RM1=003C\nRM2=003C\nRM3=003C\nRM4=003C\nRT=0000\nDOHO=001E\nDOISO=0064\n0"
+)
+# Real rejection of a generic register read on the same gateway.
+OP2002_REJECTED = "error_2002=-4\n-4"
+
+# EGW24 captures from an ecoGEO (bytestorm/ecoforest_ecogeo PR #21) -- same
+# protocol and positions, different machine.
+G2 = {
+    2148: "error_2148=0\n0001\n001A\n0005\n0010\n000E\n0007\n0001\n0000\n0001\n0002\n0000\n0000\n0002\n0000\n0000\n0000\n0328\n031C\n000B\n0062\n0011\n0102\n0041\n00D8\n00B7\n0000\n0000\n0001\n0000\n0000\n0000\n0000\n0002\n0002\n0000\n0000\n0",
+    2149: "error_2149=0\n0014\n0000\n0068\n000F\n0001\n0000\n0000\n0000\n0000\n0000\n0000\n0000\n0000\n0000\n0000\n0000\n0000\n0000\n0000\n0046\n009A\n0048\n0032\n018F\n0B3A\n01FF\n002B\n0118\n001D\n0000\n0002\n0000\n0000\n03E8\n0",
+    2151: "error_2151=0\n00D2\n0000\n0000\n0000\n0000\n0000\nD8F1\n00DD\n0000\n0000\n0000\n0000\n0000\n0000\n0000\n0074\n0000\n0000\n0000\n0000\n0059\n012C\n0032\n0059\n0047\n0032\nFC19\n0032\nD90F\n0000\n0000\n01D6\n0000\n0000\n0",
+    1079: "error_get_alarmas=0\nget_alarmas=N\n0",
+    2137: "error_2137=0\nDIEH=0000\nDDBEH=0000\nDBEH=0000\nDAU=0000\nDA=0000\nDH=0064\nDP=0000\nDAC=012C\nDPC=0000\nDE=00C8\n0000\n0000\n0000\nDCI=0000\nDAAB=0000\n0",
+    2140: "error_2140=0\nMAU=0000\nMD=0000\nMH=0258\nMP=0000\nMAC=04B0\nMPC=0000\nME=01F4\n0000\n0000\nMIEH=0000\nMDEH=0000\nMBEH=0000\n0000\nMCI=0000\nMAAB=0000\n0",
+}
+
+
+def test_parse_keyed_real_ecoair():
+    fields = p.parse_response(2103, OP2103_ECOAIR)
+    assert len(fields) == 22
+    assert fields[4] == p.Field("AS", "01C2")
+    assert p.tenths(fields[4].raw) == 45.0  # DHW setpoint shown by the gateway
+
+
+def test_rejected_generic_read_raises():
+    with pytest.raises(p.EcoforestResponseError, match="-4"):
+        p.parse_response(2002, OP2002_REJECTED)
+
+
+@pytest.mark.parametrize("text", ["", "<html>login</html>", "error_2148=0\n0001", "error_2148=0\n0001\n1"])
+def test_malformed_responses_raise(text):
+    with pytest.raises(p.EcoforestResponseError):
+        p.parse_response(2148, text)
+
+
+def test_crlf_and_trailing_blank_lines():
+    assert p.parse_response(1079, "error_get_alarmas=0\r\nget_alarmas=N\r\n0\r\n\r\n") == [p.Field("get_alarmas", "N")]
+
+
+def test_signed_and_missing_probe():
+    assert p.signed("FFFF") == -1
+    assert p.tenths("FFF6") == -1.0
+    assert p.tenths("D8F1") is None  # -999.9 = probe not connected
+
+
+def _blocks():
+    return {op: p.parse_response(op, text) for op, text in G2.items()}
+
+
+def test_decode_g2_capture():
+    v = {k: s.decode(_blocks()) for k, s in p.SENSORS.items()}
+    assert v["outdoor_temperature"] == 25.8  # 0x0102
+    assert v["circuit_return_temperature"] == 9.8
+    assert v["circuit_pressure"] == 1.1
+    # pu = 0x14 -> 0.1 kW steps; heat 0, electric 0x0F = 1.5 kW
+    assert v["electric_power"] == 1500
+    assert v["heating_power"] == 0
+    assert v["cooling_power"] == 10400
+    assert v["cop"] is None  # no heating output -> no COP
+    assert v["compressor_speed"] == 2874
+    assert v["suction_pressure"] == 7.0
+    assert v["dhw_temperature"] is None  # D90F = -996.9: probe absent on that unit
+    assert v["dhw_setpoint"] is None  # FC19 = -99.9: unused on that unit
+    assert v["buffer_temperature_heating"] == 8.9
+    assert v["alarm"] == "N"
+    assert v["energy_electric_month"] == 50.0
+    assert v["energy_heating_today"] == 10.0
+
+
+def test_power_unit_watts():
+    blocks = _blocks()
+    fields = list(blocks[2149])
+    fields[0] = p.Field(None, "000A")  # pu = 1 -> W
+    blocks[2149] = fields
+    assert p.SENSORS["electric_power"].decode(blocks) == 15
+
+
+def test_missing_block_gives_none():
+    assert all(s.decode({}) is None for s in p.SENSORS.values())
+
+
+def test_only_whitelisted_operations_are_sent():
+    sent = []
+
+    def handler(request):
+        sent.append(request.content.decode())
+        return httpx.Response(200, text=G2[1079])
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            client = p.EasynetClient(http, "https://gw:8000/", "sn", "pw")
+            for op in (2011, 2012, 2002, 2001):
+                with pytest.raises(ValueError):
+                    await client.read(op)
+            await client.read(1079)
+
+    asyncio.run(run())
+    assert sent == ["idOperacion=1079"]
+
+
+def test_snapshot_tolerates_missing_optional_blocks_and_retries():
+    calls = []
+
+    def handler(request):
+        op = int(request.content.decode().split("=")[1])
+        calls.append(op)
+        if op in (2137, 2140):
+            return httpx.Response(200, text=f"error_{op}=-4\n-4")
+        return httpx.Response(200, text=G2[op])
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            client = p.EasynetClient(http, "https://gw:8000", "sn", "pw")
+            p.asyncio.sleep = _no_sleep
+            return await client.snapshot()
+
+    snap = asyncio.run(run())
+    assert snap.failed_operations == [2137, 2140]
+    assert snap.values["energy_electric_today"] is None
+    assert snap.values["outdoor_temperature"] == 25.8
+    assert calls.count(2137) == 2  # one retry
+
+
+def test_required_block_failure_raises():
+    def handler(request):
+        return httpx.Response(200, text="error_2148=-4\n-4")
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            p.asyncio.sleep = _no_sleep
+            await p.EasynetClient(http, "https://gw:8000", "sn", "pw").snapshot()
+
+    with pytest.raises(p.EcoforestResponseError):
+        asyncio.run(run())
+
+
+def test_auth_error():
+    async def run():
+        transport = httpx.MockTransport(lambda r: httpx.Response(401))
+        async with httpx.AsyncClient(transport=transport) as http:
+            await p.EasynetClient(http, "https://gw:8000", "sn", "pw").read(2148)
+
+    with pytest.raises(p.EcoforestAuthError):
+        asyncio.run(run())
+
+
+async def _no_sleep(_):
+    return None

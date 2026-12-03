@@ -1,0 +1,40 @@
+"""Ecoforest ecoAIR via Easynet EGW24 -- read-only."""
+
+from __future__ import annotations
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.httpx_client import create_async_httpx_client
+
+from .const import DOMAIN
+from .coordinator import EcoforestCoordinator
+from .protocol import EasynetClient
+
+# Read-only by design: no switch, number or button platform exists.
+PLATFORMS = [Platform.SENSOR]
+
+
+def build_client(hass: HomeAssistant, data: dict) -> EasynetClient:
+    """Client for one gateway.
+
+    The gateway serves HTTPS on port 8000 with a self-signed certificate, so
+    certificate verification is off. Keep the gateway on a segment that only
+    Home Assistant can reach.
+    """
+    http = create_async_httpx_client(hass, verify_ssl=False)
+    return EasynetClient(http, data[CONF_HOST], data[CONF_USERNAME], data[CONF_PASSWORD])
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    coordinator = EcoforestCoordinator(hass, build_client(hass, entry.data), entry)
+    await coordinator.async_config_entry_first_refresh()
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        hass.data[DOMAIN].pop(entry.entry_id)
+    return unload_ok

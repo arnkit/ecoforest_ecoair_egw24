@@ -1,0 +1,10 @@
+{
+  "domain": "ecoforest_ecoair_egw24",
+  "name": "Ecoforest ecoAIR (Easynet EGW24, read-only)",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/bytestorm/ecoforest_ecogeo",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}
