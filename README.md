@@ -5,7 +5,9 @@ Home Assistant integration for Ecoforest **ecoAIR** heat pumps behind an
 there is no switch, number or button, and the client refuses every operation
 that is not on a fixed read list.
 
-Fork of [bytestorm/ecoforest_ecogeo](https://github.com/bytestorm/ecoforest_ecogeo).
+Fork of [bytestorm/ecoforest_ecogeo](https://github.com/bytestorm/ecoforest_ecogeo),
+created and adapted by Claude (Anthropic's AI assistant) on behalf of the
+repository owner. Review the code before you rely on it.
 The original targets the older EGW_v2 firmware and reads registers with the
 generic operations 2001/2002. EGW24 rejects those (`error_2002=-4`). This fork
 reads the gateway's page operations instead – the same requests its own web
