@@ -1,7 +1,10 @@
-from datetime import timedelta
-
 DOMAIN = "ecoforest_ecoair_egw24"
 MANUFACTURER = "Ecoforest"
 MODEL = "ecoAIR (Easynet EGW24)"
 
-POLLING_INTERVAL = timedelta(seconds=30)
+CONF_SCAN_INTERVAL = "scan_interval"
+DEFAULT_SCAN_INTERVAL = 30  # seconds
+# One poll is six sequential requests; below ~10 s the gateway (which also
+# serves the Ecoforest cloud) starts answering with errors.
+MIN_SCAN_INTERVAL = 10
+MAX_SCAN_INTERVAL = 600

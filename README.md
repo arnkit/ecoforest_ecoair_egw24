@@ -32,10 +32,18 @@ that does produce DHW, check those values against the web interface first.
 
 Remove other Ecoforest integrations polling the same gateway first; the
 gateway answers with errors when it gets too many requests at once.
+Requires Home Assistant 2025.8 or newer.
+
+## Polling interval
+
+Default 30 s. Change it under *Settings → Devices & services → Ecoforest ecoAIR
+→ Configure* (10–600 s); the integration reloads and applies it at once.
+One poll is six sequential requests to the gateway, which also serves the
+Ecoforest cloud and app. Very short intervals can make it answer with errors.
 
 ## What it reads
 
-Every 30 s, one request at a time:
+At each poll, one request at a time:
 
 | Operation | Web UI page | Used for |
 |---|---|---|

@@ -115,5 +115,18 @@
         "name": "Fan speed"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling",
+        "data": {
+          "scan_interval": "Polling interval"
+        },
+        "data_description": {
+          "scan_interval": "Seconds between polls (10\u2013600). One poll is six requests to the gateway; very short intervals can make it answer with errors, also in the Ecoforest app."
+        }
+      }
+    }
   }
 }
