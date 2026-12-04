@@ -138,7 +138,7 @@ This integration builds on the work of others:
   original integration this repository is forked from: gateway access via
   `recepcion_datos_4.cgi`, authentication, Home Assistant structure.
 - [bytestorm/ecoforest_ecogeo PR #21](https://github.com/bytestorm/ecoforest_ecogeo/pull/21)
-  ("Add support for Ecogeo Easynet G2 heat pumps") – first description of the
+  by bhamiltoncx ("Add support for Ecogeo Easynet G2 heat pumps") – first description of the
   page operations on EGW24 gateways; its captures from an ecoGEO are used as
   test data.
 - [radutopala/ecoforest_ecoair](https://github.com/radutopala/ecoforest_ecoair) – ecoAIR
@@ -148,6 +148,8 @@ This integration builds on the work of others:
 - [gerthomas/ecoforest_ecogeo_ecoair](https://github.com/gerthomas/ecoforest_ecogeo_ecoair) –
   ecoGEO/ecoAIR register list; testing it on EGW24 showed that generic
   register reads are rejected, which led to the page-operation approach.
+- [bytestorm/ecoforest_ecogeo issue #16](https://github.com/bytestorm/ecoforest_ecogeo/issues/16) –
+  firmware families EGW_v2 vs. EGW24 and the community's findings on EGW24.
 - [mcalvete/easynet-web](https://github.com/mcalvete/easynet-web) (MIT) – decoding of
   the settings pages, night mode, monthly history and energy unit flags.
 - Ecoforest documentation – ecoAIR technical manuals and the Modbus quick guide
