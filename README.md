@@ -130,6 +130,32 @@ indices. Its output contains no credentials.
   off. Put the gateway on a segment only Home Assistant can reach.
 - The password is fixed by the label on the gateway; treat it as a shared secret.
 
+## Credits
+
+This integration builds on the work of others:
+
+- [bytestorm/ecoforest_ecogeo](https://github.com/bytestorm/ecoforest_ecogeo) – the
+  original integration this repository is forked from: gateway access via
+  `recepcion_datos_4.cgi`, authentication, Home Assistant structure.
+- [bytestorm/ecoforest_ecogeo PR #21](https://github.com/bytestorm/ecoforest_ecogeo/pull/21)
+  ("Add support for Ecogeo Easynet G2 heat pumps") – first description of the
+  page operations on EGW24 gateways; its captures from an ecoGEO are used as
+  test data.
+- [radutopala/ecoforest_ecoair](https://github.com/radutopala/ecoforest_ecoair) – ecoAIR
+  adaptation; its copies of the gateway's web UI scripts
+  (`informacion_1_instalador.js` and others) were the reference for field
+  positions and scaling.
+- [gerthomas/ecoforest_ecogeo_ecoair](https://github.com/gerthomas/ecoforest_ecogeo_ecoair) –
+  ecoGEO/ecoAIR register list; testing it on EGW24 showed that generic
+  register reads are rejected, which led to the page-operation approach.
+- [mcalvete/easynet-web](https://github.com/mcalvete/easynet-web) (MIT) – decoding of
+  the settings pages, night mode, monthly history and energy unit flags.
+- Ecoforest documentation – ecoAIR technical manuals and the Modbus quick guide
+  (`Kurzanleitung_Modbus_2023_DE_v02`), used to identify sensors and circuits.
+
+Thanks to all authors. Ecoforest is a trademark of its owner; this project is
+not affiliated with or endorsed by Ecoforest.
+
 ## Development
 
 ```bash
