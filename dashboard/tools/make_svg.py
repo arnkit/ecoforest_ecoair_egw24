@@ -26,6 +26,8 @@ def pump(x, y, r=20):
     add(f'<path d="M{x-r*0.5} {y+r*0.5} L{x} {y-r*0.55} L{x+r*0.5} {y+r*0.5} Z" fill="#5f6368"/>')
 
 add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Roboto, Arial, sans-serif">')
+add('<title>ecoAIR hydraulic schematic</title>')
+add('<desc>Drawn by Claude (Anthropic AI assistant) for github.com/arnkit/ecoforest_ecoair_egw24. Own drawing, no manufacturer artwork.</desc>')
 add(f'''<defs>
 <linearGradient id="unit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eeeeee"/></linearGradient>
 <linearGradient id="outside" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8f1fb"/><stop offset="1" stop-color="#f5f9fd"/></linearGradient>
@@ -160,6 +162,7 @@ arrow(930, 620, "l", BLUE)
 text(860, 600, "Heizkreis|Rücklauf", 11, color=BLUE, weight=600)
 text(860, 245, "Heizkreis|Vorlauf", 11, color=RED, weight=600)
 
+text(575, 708, "Schema erstellt von Claude (Anthropic) · github.com/arnkit/ecoforest_ecoair_egw24", size=10, anchor="start", color="#9aa0a6")
 add("</svg>")
 import pathlib
 (pathlib.Path(__file__).resolve().parents[1] / "ecoair_hydraulik.svg").write_text("\n".join(out))

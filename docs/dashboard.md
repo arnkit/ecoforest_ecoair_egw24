@@ -1,5 +1,9 @@
 # Dashboard
 
+> View, hydraulic schematic and generator scripts were created by Claude
+> (Anthropic's AI assistant). The schematic carries a small credit line at the
+> bottom; remove it in `dashboard/tools/make_svg.py` if you prefer.
+
 A ready-made Home Assistant view for an ecoAIR outdoor unit with a Hidrokit
 HK-EH-S indoor unit (plate heat exchanger), a direct heating group without
 mixer and a series buffer in the return. It uses only standard cards – no

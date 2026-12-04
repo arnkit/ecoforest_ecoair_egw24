@@ -1,13 +1,16 @@
 # Ecoforest ecoAIR – Easynet EGW24 (read-only)
 
+> **Created by Claude.** The code, documentation, dashboard, hydraulic schematic
+> and icon of this repository were written and drawn for the most part by
+> Claude, Anthropic's AI assistant, on behalf of and tested by the repository
+> owner. Review the code before you rely on it.
+
 Home Assistant integration for Ecoforest **ecoAIR** heat pumps behind an
 **Easynet gateway with EGW24 firmware**. Read-only: it creates sensors and binary sensors only;
 there is no switch, number or button, and the client refuses every operation
 that is not on a fixed read list.
 
-Fork of [bytestorm/ecoforest_ecogeo](https://github.com/bytestorm/ecoforest_ecogeo),
-created and adapted by Claude (Anthropic's AI assistant) on behalf of the
-repository owner. Review the code before you rely on it.
+Fork of [bytestorm/ecoforest_ecogeo](https://github.com/bytestorm/ecoforest_ecogeo).
 The original targets the older EGW_v2 firmware and reads registers with the
 generic operations 2001/2002. EGW24 rejects those (`error_2002=-4`). This fork
 reads the gateway's page operations instead – the same requests its own web
@@ -46,7 +49,7 @@ Requires Home Assistant 2025.8 or newer.
 ## Icon
 
 The integration ships its own icon (`brand/`), shown from Home Assistant
-2026.3 on. It is a generic heat-pump drawing, not the Ecoforest logo.
+2026.3 on. It is a generic heat-pump drawing by Claude, not the Ecoforest logo.
 
 ## Polling intervals
 
